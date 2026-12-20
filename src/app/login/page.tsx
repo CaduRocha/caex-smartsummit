@@ -3,11 +3,13 @@ import { AuthShell } from '@/components/auth/AuthShell'
 import { Icon } from '@/components/Icon'
 import { Submit } from '@/components/client'
 import { login } from './actions'
+import { HashRedirect } from './HashRedirect'
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams
   return (
     <AuthShell>
+      <HashRedirect />
       <h2 style={{ fontSize: 28 }}>Entrar no CAEX</h2>
       <p className="mut" style={{ margin: '8px 0 28px' }}>Use o e-mail cadastrado pela organização do evento.</p>
       <form action={login} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
