@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do Patrocinador Smart Summit 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--p:#4B0E8F;--p2:#2E0A5C;--t:#3CC4A6;--c:#FF6B5A;--bg:light-dark(#ffffff,#120624);--soft:light-dark(#F3EEFA,#1E0F38);--ink:light-dark(#1B1030,#F1ECFA);--mut:light-dark(#5E5474,#B9AED0);--line:light-dark(#E2DAEE,#33224F);--card:light-dark(#fff,#1A0C32)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h2{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:19px;font-weight:600}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:64px 0}
+.lead{color:var(--mut);max-width:62ch;margin:0 0 28px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+.hero{background:radial-gradient(120% 90% at 100% 0%,#2a8f9a 0%,transparent 55%),linear-gradient(135deg,var(--p2),var(--p) 60%,#3a2a9a);color:#fff;padding:28px 0 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:24px;letter-spacing:-.02em;color:#fff}.logo::first-letter{color:var(--t)}
+.tag{font-size:13px;border:1px solid #ffffff55;border-radius:99px;padding:5px 12px}
+.hg{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center;margin-top:44px}
+.hero h1{font-size:clamp(36px,5.4vw,58px);line-height:1.03;margin:0 0 16px;font-weight:700;letter-spacing:-.02em}
+.hero p{font-size:18px;opacity:.9;margin:0 0 22px;max-width:48ch}
+.facts{display:flex;flex-wrap:wrap;gap:10px}
+.facts span{background:#ffffff1a;border-radius:10px;padding:8px 14px;font-size:14px}
+.facts b{display:block;font-size:16px}
+.panel{background:#fff;color:#1B1030;border-radius:22px;padding:24px;box-shadow:0 24px 60px #12052a66}
+.panel h3{font-size:15px;color:#5E5474;font-weight:500;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid #E2DAEE;background:#fff;color:#1B1030;border-radius:99px;padding:9px 16px;min-height:44px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}
+#cotas{display:grid;gap:10px}.cg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cg small{width:100%;font-size:12px;color:#5E5474}
+.next{margin-top:20px;border-top:1px solid #E2DAEE;padding-top:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.days{background:var(--t);color:#0d2a25;border-radius:16px;width:96px;height:96px;display:grid;place-content:center;text-align:center}
+.days b{font-size:38px;line-height:1}
+.days small{font-size:12px;font-weight:500}
+.next .lb{font-size:13px;color:#5E5474}
+.next .tt{font-weight:600;font-size:17px;line-height:1.3}
+.prog{margin-top:18px;font-size:13px;color:#5E5474}
+.bar{height:10px;border-radius:99px;background:#EEE8F7;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--t),var(--p));width:0;transition:width .4s}
+@media(max-width:860px){.hg{grid-template-columns:minmax(0,1fr)}}
+
+nav.sn{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.sn .w{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.sn a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:14px 12px;font-weight:500}
+nav.sn a:hover{color:var(--p)}
+@media(max-width:900px){nav.sn{position:static}}
+
+.tl{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);margin-left:10px}
+.tl li{position:relative;padding:0 0 18px 26px}
+.tl li::before{content:"";position:absolute;left:-10px;top:14px;width:17px;height:17px;border-radius:50%;background:var(--bg);border:3px solid var(--p)}
+.tl li.ev::before{background:var(--t);border-color:var(--t)}
+.tl li.ok::before{background:var(--p)}
+.tl .row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start;background:var(--soft);border-radius:14px;padding:12px 16px;cursor:default}
+.tbc{font-size:13px;color:var(--c);margin:10px 0 0;font-weight:500}
+.tl .d{font-weight:700;color:var(--p);font-size:17px;line-height:1.2}
+:root[data-theme=dark] .tl .d{color:var(--t)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tl .d{color:var(--t)}}
+.tl .d small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.tl .x b{display:block;font-weight:600}
+.tl .x span{font-size:14px;color:var(--mut)}
+.tl input{width:24px;height:24px;accent-color:var(--p);margin-top:2px}
+.tl li.ok .x b{text-decoration:line-through;opacity:.6}
+.tl li.done{opacity:.5}
+.tl li.nx .row{outline:2px solid var(--t)}
+.tl .pill.nxp{background:var(--p);color:#fff}
+.tl .pill{font-size:11px;background:var(--t);color:#0d2a25;border-radius:99px;padding:2px 8px;font-weight:600;margin-left:6px;vertical-align:2px}
+.flt{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.flt .chip{border-color:var(--line);background:var(--bg);color:var(--ink)}
+
+#programacao{background:var(--p2);color:#fff}
+#programacao .lead{color:#d9cdf0}
+.days3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dc{background:#ffffff12;border-radius:20px;padding:22px}
+.dc .dt{font-size:44px;font-weight:700;line-height:1;color:var(--t)}
+.dc .wd{font-size:14px;opacity:.8;margin-bottom:14px}
+.dc .hr{font-size:20px;font-weight:600;margin-bottom:12px}
+.dc ul{margin:0;padding-left:18px;font-size:14px;color:#e6defa}
+.dc li{margin-bottom:6px}
+.loc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.loc div{background:#ffffff12;border-radius:20px;padding:20px;font-size:15px}
+.loc b{color:var(--t)}
+@media(max-width:800px){.days3,.loc{grid-template-columns:minmax(0,1fr)}}
+
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+.plan{background:var(--soft);border-radius:22px;padding:22px;position:relative}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;scrollbar-width:none;background:#12052a}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 100%;width:100%;aspect-ratio:16/9;object-fit:cover;scroll-snap-align:start;display:block}
+.gn{display:flex;align-items:center;gap:8px;margin-top:10px}
+.ga{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;line-height:1}
+.th{display:flex;gap:6px;overflow-x:auto;flex:1}
+.th button{flex:none;width:64px;aspect-ratio:16/9;border-radius:8px;border:2px solid transparent;padding:0;overflow:hidden;background:none;opacity:.6}
+.th button[aria-current=true]{border-color:var(--p);opacity:1}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.plan .cap{font-size:13px;color:var(--mut);margin-top:8px}
+.var{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.var .chip{border-color:var(--line);background:var(--bg);color:var(--ink);font-size:13px;padding:7px 14px;min-height:40px}
+.var .chip[aria-pressed=true]{background:var(--p);color:#fff;border-color:var(--p)}
+.big{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:18px}
+.big div b{display:block;font-size:34px;font-weight:700;color:var(--p);line-height:1.1}
+:root[data-theme=dark] .big div b{color:var(--t)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big div b{color:var(--t)}}
+.big div span{font-size:13px;color:var(--mut)}
+.items{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.pe{display:none;background:color-mix(in srgb,var(--t) 18%,var(--bg));border-radius:14px;padding:14px 16px;font-size:15px;margin:-4px 0 20px}
+.pe.show{display:block}
+.items li{background:var(--soft);border-radius:10px;padding:7px 12px;font-size:14px}
+table.art{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}
+.art th,.art td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+.art th{font-weight:600;color:var(--mut);font-size:13px}
+.note{border-left:4px solid var(--c);background:var(--soft);padding:12px 16px;border-radius:0 12px 12px 0;font-size:14px}
+@media(max-width:860px){.st{grid-template-columns:minmax(0,1fr)}}
+.ex{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ex div{background:var(--soft);border-radius:16px;padding:16px}
+.ex b{display:block;font-size:22px;color:var(--p)}
+:root[data-theme=dark] .ex b{color:var(--t)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ex b{color:var(--t)}}
+.ex span{font-size:14px;color:var(--mut)}
+.ex b::after,.tbcm::after{content:'*';color:var(--c)}.ex b.ok::after{content:''}
+@media(max-width:800px){.ex{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#kit{background:var(--soft)}
+.kg{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:center}
+.bag{background:linear-gradient(160deg,var(--p),var(--p2));border-radius:26px;aspect-ratio:1/0.8;display:grid;place-content:center;text-align:center;color:#fff;padding:20px}
+.bag b{font-size:clamp(56px,9vw,96px);line-height:1;color:var(--t)}
+.steps{display:grid;gap:12px}
+.steps div{background:var(--bg);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:90px minmax(0,1fr);gap:14px}
+.steps .d{font-weight:700;color:var(--p);font-size:18px}
+:root[data-theme=dark] .steps .d{color:var(--t)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .steps .d{color:var(--t)}}
+.status{border-radius:14px;padding:14px 18px;margin-bottom:16px;font-weight:500}
+.status.y{background:color-mix(in srgb,var(--t) 22%,var(--bg))}
+.status.n{background:color-mix(in srgb,var(--c) 16%,var(--bg))}
+@media(max-width:800px){.kg{grid-template-columns:minmax(0,1fr)}.bag{aspect-ratio:auto;padding:30px}}
+
+.tk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tk>div{border:2px solid var(--line);border-radius:20px;padding:22px}
+.tk .k{font-size:13px;color:var(--mut)}
+.tk .v{font-size:26px;font-weight:700;color:var(--p);margin:4px 0 8px;line-height:1.15}
+:root[data-theme=dark] .tk .v{color:var(--t)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tk .v{color:var(--t)}}
+@media(max-width:700px){.tk{grid-template-columns:minmax(0,1fr)}}
+.qt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:16px;margin-bottom:16px;align-items:stretch}
+.qn{background:var(--p);color:#fff;border-radius:20px;padding:22px;display:flex;flex-direction:column;justify-content:center}
+.qn b{font-size:64px;line-height:1;color:var(--t)}
+.qn span{font-size:15px;margin-top:6px}
+.qa{border:2px solid var(--line);border-radius:20px;padding:8px 14px}
+#qtb{width:100%;border-collapse:collapse;font-size:14px}
+#qtb th,#qtb td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+#qtb th{color:var(--mut);font-weight:500;font-size:13px}
+#qtb td+td,#qtb th+th{text-align:center}
+#qtb tr.me td{font-weight:700;color:var(--p);background:color-mix(in srgb,var(--t) 18%,var(--bg))}
+#qtb tr:last-child td{border:0}
+@media(max-width:800px){.qt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qa{grid-column:1/-1}}
+.sf{margin-top:16px;background:var(--soft);border-left:6px solid var(--p);border-radius:0 20px 20px 0;padding:20px 22px}
+.sf h3{color:var(--p)}:root[data-theme=dark] .sf h3{color:var(--t)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sf h3{color:var(--t)}}
+.sfg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin:10px 0}
+.sfg b{display:block;font-size:13px;color:var(--mut);font-weight:500;margin-bottom:6px}
+.sfg span{display:block;font-weight:600;padding:3px 0}
+.sfg .y{color:#14866d}.sfg .n{color:var(--c)}.sfg .c{color:#b07800;display:inline-block;cursor:help;border-bottom:1px dashed}
+.sf p{margin:0;font-size:14px;color:var(--mut)}
+@media(max-width:700px){.sfg{grid-template-columns:minmax(0,1fr)}}
+
+#acessos{background:var(--soft)}
+.ag{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px;align-items:start}
+.bd{display:flex;flex-wrap:wrap;gap:8px}
+.bd .chip{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.bd .chip[aria-pressed=true]{background:var(--p);color:#fff;border-color:var(--p)}
+.bld{display:grid;gap:10px}
+.fl{background:var(--bg);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
+.fl.one{grid-template-columns:minmax(0,1fr);padding:18px}
+.fl .n{font-weight:600;font-size:14px;color:var(--mut)}
+.ar{display:flex;flex-wrap:wrap;gap:8px}
+.ar span{border-radius:10px;padding:8px 12px;font-size:14px;border:2px dashed var(--line);color:var(--mut);transition:.2s}
+.ar span.on{border:2px solid var(--t);background:color-mix(in srgb,var(--t) 22%,var(--bg));color:var(--ink);font-weight:600}
+.ar span.on::before{content:"✓ ";color:#14866d}
+.ar span.cond{border-color:#e5a400;background:color-mix(in srgb,#ffc845 26%,var(--bg));color:var(--ink);font-weight:600}
+.ar span.cond::before{content:"! "}
+.ar span.off{border:2px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 12%,var(--bg));color:var(--c);font-weight:600}
+.ar span.off::before{content:"✕ "}
+.tip{position:relative;cursor:help}
+.tip::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%) translateY(4px);width:max-content;max-width:min(260px,80vw);background:#1B1030;color:#fff;font-size:13px;font-weight:400;line-height:1.4;padding:10px 12px;border-radius:10px;box-shadow:0 10px 30px #0004;opacity:0;pointer-events:none;transition:.15s;z-index:10;text-align:left;white-space:normal}
+.tip:hover::after,.tip:focus::after{opacity:1;transform:translateX(-50%) translateY(0)}
+.ar span.free{border-style:solid;color:var(--ink)}
+.an{margin-top:14px;font-size:14px;background:var(--bg);border-radius:14px;padding:12px 16px;display:none}
+.an.show{display:block}
+@media(max-width:860px){.ag{grid-template-columns:minmax(0,1fr)}.fl{grid-template-columns:minmax(0,1fr)}}
+
+.fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.fc{border:2px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.fc .cat{font-size:13px;color:var(--mut)}
+.fc .nm{font-size:20px;font-weight:600}
+.fc .ln{font-size:14px;overflow-wrap:anywhere}
+.fc .ft{margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.fc .dl{font-size:13px;background:var(--soft);border-radius:99px;padding:4px 10px;font-weight:600}
+.cp{border:0;background:var(--p);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;min-height:40px}
+.cc{margin-top:18px;background:var(--p);color:#fff;border-radius:16px;padding:16px 20px;font-size:15px}
+@media(max-width:900px){.fg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.fg{grid-template-columns:minmax(0,1fr)}}
+
+#regras{background:var(--p2);color:#fff}
+#regras .lead{color:#d9cdf0}
+.rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rb{background:#ffffff10;border-radius:22px;padding:22px}
+.rb h3{color:var(--t)}
+.rb.no h3{color:#ff9a8d}
+.rb ul{margin:0;padding:0;list-style:none}
+.rb li{padding:10px 0;border-bottom:1px solid #ffffff1f;font-size:15px;color:#ece6f8}
+.rb li:last-child{border:0}
+.eg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.eg div{background:#ffffff10;border-radius:16px;padding:16px;font-size:14px;color:#e6defa}
+.eg b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+@media(max-width:800px){.rg{grid-template-columns:minmax(0,1fr)}.eg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.lg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lg div{background:var(--soft);border-radius:20px;padding:20px;font-size:15px}
+.lg b.n{display:grid;place-content:center;width:40px;height:40px;border-radius:50%;background:var(--p);color:#fff;margin-bottom:10px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details p{color:var(--mut);font-size:15px;margin:10px 0 0;max-width:75ch}
+.lnk{overflow-wrap:anywhere;color:var(--p);font-weight:500}
+@media(max-width:800px){.lg{grid-template-columns:minmax(0,1fr)}}
+
+#app{background:linear-gradient(135deg,var(--p),#2a8f9a);color:#fff}
+.apg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:center}
+#app p{color:#efe9fb;max-width:60ch}
+.phone{justify-self:center;width:220px;aspect-ratio:9/17;border-radius:34px;background:#12052a;border:6px solid #ffffff30;padding:22px 16px;display:flex;flex-direction:column;gap:10px}
+.phone .q{aspect-ratio:1;border-radius:16px;background:repeating-conic-gradient(#fff 0 25%,#12052a 0 50%) 0 0/22px 22px;border:10px solid #fff}
+.phone .l{background:#ffffff18;border-radius:10px;padding:8px 10px;font-size:12px}
+.lead2{background:#ffffff1c;border-radius:16px;padding:16px 20px;font-weight:500;margin-top:16px}
+@media(max-width:800px){.apg{grid-template-columns:minmax(0,1fr)}}
+
+footer{background:#12052a;color:#d9cdf0;padding:40px 0;font-size:15px}
+footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+
+footer b{color:#fff}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="w">
+    <div class="top">
+      <span class="logo">Smart Summit</span>
+      <span class="tag">Manual do Patrocinador · edição 2027</span>
+    </div>
+    <div class="hg">
+      <div>
+        <h1>Tudo o que sua marca precisa para brilhar no Smart Summit 2027</h1>
+        <p>Escolha sua cota e veja só o que vale para você: estande, prazos, kit VIP, crachás e fornecedores.</p>
+        <div class="facts">
+          <span>Arrumação do estande<b>03/03 · qua</b></span>
+          <span>Evento<b>04 e 05/03</b></span>
+          <span>Local<b>ExpoRio Cidade Nova</b></span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Qual é a sua cota?</h3>
+        <div class="chips" id="cotas"></div>
+        <div class="next">
+          <div class="days"><b id="nd">–</b><small id="ndl">dias</small></div>
+          <div><div class="lb">Seu próximo prazo</div><div class="tt" id="nt">–</div><div class="lb" id="nw"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="sn"><div class="w">
+  <a href="#prazos">Prazos</a><a href="#programacao">Programação</a><a href="#estande">Meu estande</a><a href="#kit">Kit VIP</a><a href="#ingressos">Ingressos</a><a href="#acessos">Acessos</a><a href="#fornecedores">Fornecedores</a><a href="#regras">Regras</a><a href="#legalizacao">Legalização</a><a href="#app">App e leads</a>
+</div></nav>
+
+<section id="prazos"><div class="w">
+  <h2>Sua linha do tempo até o evento</h2>
+  <p class="lead">Todos os prazos em ordem, do primeiro ao último dia. A lista muda conforme a cota escolhida.</p>
+  <ol class="tl" id="tl"></ol>
+  <p class="tbc">* Valores a confirmar para 2027.</p>
+</div></section>
+
+<section id="programacao"><div class="w">
+  <h2>Três dias, um evento</h2>
+  <p class="lead">Um dia de arrumação do estande e dois dias de feira, palestras e negócios no ExpoRio Cidade Nova, no Rio de Janeiro.</p>
+  <div class="days3">
+    <div class="dc"><div class="dt">03/03</div><div class="wd">Quarta-feira · arrumação do estande</div><div class="hr">15h às 20h</div><ul><li>Arrumação do estande e dos materiais (a estrutura já estará montada)</li><li>Único horário para receber materiais no estande</li><li>9h: montagem dos kits VIP (nada mais entra)</li></ul></div>
+    <div class="dc"><div class="dt">04/03</div><div class="wd">Quinta-feira · evento</div><div class="hr">8h às 21h</div><ul><li>9h: palestras para Assessores de Investimento</li><li>10h30: feira, salas e palcos paralelos abertos ao público</li><li>14h: Plenária aberta ao público geral</li></ul></div>
+    <div class="dc"><div class="dt">05/03</div><div class="wd">Sexta-feira · evento</div><div class="hr">8h às 20h</div><ul><li>9h: palestras para Assessores de Investimento</li><li>10h30: feira, salas e palcos paralelos abertos ao público</li><li>14h: Plenária aberta ao público geral</li><li>20h: encerramento do evento</li><li>20h às 23h59: desmontagem e retirada de materiais. O que ficar no local será descartado</li></ul></div>
+  </div>
+  <div class="loc">
+    <div><b>Entrada do público</b><br>Rua Beatriz Larragoite Lucas, s/n, Cidade Nova, Rio de Janeiro. Entrada pelo Salão Nobre, com acesso ao Mezanino e ao 2º andar pelas escadas rolantes. O estacionamento tem entrada pela Rua Beatriz Larragoite Lucas, 121, e é pago, inclusive na montagem e desmontagem.</div>
+    <div><b>Carga e descarga</b><br>Av. Paulo de Frontin, nº 1, Cidade Nova. O motorista deve permanecer no veículo. O evento não oferece carrinhos de transporte.</div>
+    <div><b>Depósito</b><br>Há um depósito pequeno para os patrocinadores. Para usar, um representante seu precisa estar presente para receber o material e guardá-lo. A organização não recebe materiais nem se responsabiliza pela guarda. Todo estande também tem um balcão com chave, bom para guardar pequenas quantidades de brindes.</div>
+  </div>
+  <p style="font-size:13px;color:#cbbde6;margin:16px 0 0">Na Plenária, o turno da manhã nos dois dias é exclusivo para os AI e colaboradores dos patrocinadores InvestSmart e be.smart. A agenda completa será publicada no site do evento.</p>
+</div></section>
+
+<section id="estande"><div class="w">
+  <h2 id="sth">Seu estande</h2>
+  <p class="lead">A estrutura básica é montada pela 2 Vértices Arquitetura, montadora oficial. A planta de cada estande está no Portal CAEX.</p>
+  <div class="st">
+    <div class="plan"><div class="var" id="var"></div><div class="gal" id="gal" tabindex="0" aria-label="Imagens do estande"></div><div class="gn"><button class="ga" id="gp" aria-label="Imagem anterior">‹</button><div class="th" id="th"></div><button class="ga" id="gx" aria-label="Próxima imagem">›</button></div><div class="cap" id="cap"></div></div>
+    <div>
+      <div class="big" id="big"></div>
+      <h3>O que vem no estande</h3>
+      <ul class="items" id="items"></ul>
+      <div class="pe" id="pe"><b>Quer um projeto especial?</b> Patrocinadores MASTER e PRIME podem desenvolver um projeto especial com a 2 Vértices, montadora oficial, desde que a estrutura padrão não seja modificada. Abra a demanda direto com a montadora até <b>15/01/2027</b>. O custo extra é do patrocinador.</div>
+      <h3>Arte para programação visual</h3>
+      <div class="scroll"><table class="art stack" id="art"><thead><tr><th>Peça</th><th>Espaço útil</th><th>Com sangria de 5cm</th></tr></thead><tbody></tbody></table></div>
+      <p style="font-size:14px;color:var(--mut);margin:0 0 14px">Precisa de mais energia? Contrate KVA extra no Portal CAEX até 19/02/2027 e informe os equipamentos que serão ligados.</p>
+      <div class="note">Envie a arte pelo Portal CAEX até <b>16/02/2027</b>, em tamanho 1:1, 150 DPI no mínimo, já com a medida da sangria.</div>
+    </div>
+  </div>
+  <h3 style="margin-top:36px">Itens extras</h3>
+  <p style="color:var(--mut);margin:0 0 14px;font-size:15px">Peça até 19/02/2027 pelo e-mail comercial@2vertices.com.br, com cópia para patrocinio@smartsummit.com.br, anderson@2vertices.com.br e bete@2vertices.com.br. TV adicional: siga o formulário no Portal CAEX.</p>
+  <div class="ex" id="ex"></div>
+  <p class="tbc">* Valores a confirmar para 2027.</p>
+</div></section>
+
+<section id="kit"><div class="w">
+  <h2>Sua marca na bolsa do Kit VIP</h2>
+  <p class="lead">Patrocinadores das cotas MASTER, PRIME e SMART PRO podem incluir material promocional na bolsa do Kit do Participante VIP. Para o material chegar a tempo e ser distribuído corretamente, siga o cronograma.</p>
+  <div class="kg">
+    <div class="bag"><b>600</b><div>kits VIP serão montados.<br>Envie material para essa quantidade.</div></div>
+    <div>
+      <div class="status" id="kst"></div>
+      <div class="steps">
+        <div><span class="d">até 19/02</span><span>Informe no <b>Portal CAEX</b> se vai enviar material e qual será o item.</span></div>
+        <div><span class="d">02/03</span><span>Entregue o material no ExpoRio Cidade Nova, Salão Nobre, no Atendimento ao Patrocinador, <b>das 10h às 19h</b>.</span></div>
+        <div><span class="d">03/03 · 9h</span><span>Começa a montagem dos kits. A partir daí, <b>nenhum material</b> pode ser incluído.</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="ingressos"><div class="w">
+  <h2>Convites para sua equipe e seus clientes</h2>
+  <p class="lead">A quantidade de convites depende da cota contratada. Cada tipo de ingresso tem um caminho e um prazo.</p>
+  <div class="qt">
+    <div class="qn"><b id="qi">–</b><span>ingressos Patrocinador/Expositor</span></div>
+    <div class="qn"><b id="qs">–</b><span>credenciais de Staff</span></div>
+    <div class="qa"><div class="scroll"><table id="qtb"><thead><tr><th>Cota</th><th>Ingressos</th><th>Staff</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+  <div class="tk">
+    <div><div class="k">Patrocinador Summit VIP e Patrocinador/Expositor Smart</div><div class="v">Links do Sympla</div><p style="margin:0">Os links chegam por e-mail até 05/02/2027. Cadastre os convidados até <b>26/02/2027</b>.</p></div>
+    <div><div class="k">Staff do estande (recepção e fornecedores)</div><div class="v">Portal CAEX</div><p style="margin:0">Cadastro até <b>19/02/2027</b>. Precisa de mais credenciais do que a sua cota inclui? Cada uma custa <b class="tbcm">R$ 90,00</b>, comprada no Portal CAEX até a mesma data.</p></div>
+  </div>
+  <div class="sf">
+    <h3>Atenção ao crachá de Staff</h3>
+    <div class="sfg">
+      <div><b>Para quem é</b>Só para quem vai <strong>trabalhar no estande</strong>: recepcionistas, promotores e fornecedores contratados pelo patrocinador. Não é convite e não deve ser usado por clientes, convidados ou colaboradores que vão participar da programação.</div>
+      <div><b>O que acessa</b><span class="y">✓ Feira de Negócios</span><span class="y">✓ Plenária principal</span></div>
+      <div><b>O que não acessa</b><span class="n">✕ Salas paralelas</span><span class="n">✕ Espaço Summit VIP</span><span class="c tip" tabindex="0" data-tip="O Backstage atende a Plenária principal. O Staff só entra com liberação de uma pessoa da Produção do evento.">! Backstage: só com liberação da Produção</span></div>
+    </div>
+    <p>Para clientes e colaboradores que vão assistir às palestras, use os ingressos Patrocinador Summit VIP ou Patrocinador/Expositor Smart, pelo Sympla.</p>
+  </div>
+  <p style="color:var(--mut);font-size:14px;margin:16px 0 0">Todos retiram o crachá no Credenciamento, no Salão Nobre, ao chegar. O mesmo crachá vale para os dois dias e o uso é obrigatório. * Valor a confirmar para 2027.</p>
+</div></section>
+
+<section id="acessos"><div class="w">
+  <h2>Onde cada crachá pode entrar</h2>
+  <p class="lead">Os crachás da sua equipe e dos seus convidados: Summit VIP e Smart (ingressos do Sympla), Staff (equipe do estande) e, se houver, Palestrante ou Top Speaker. Toque em um deles para ver as áreas liberadas.</p>
+  <div class="ag">
+    <div><div class="bd" id="bd"></div><div class="an" id="an"></div></div>
+    <div class="bld">
+      <div class="fl one"><div class="ar"><span data-a="ple">Plenária principal</span><span data-a="vip">Espaço Summit VIP</span><span data-a="sal">Salas paralelas</span><span data-a="fei">Feira de Negócios</span><span data-a="bks">Backstage</span><span data-a="imp">Sala de Imprensa</span></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="fornecedores"><div class="w">
+  <h2>Fornecedores credenciados</h2>
+  <p class="lead">Segurança, carregadores e limpeza só podem ser contratados com as empresas credenciadas. Ao pedir um serviço, informe o nome do evento, o nome do patrocinador e o tamanho e a localização do estande.</p>
+  <div class="fg" id="fg"></div>
+  <p class="tbc">* Valores a confirmar para 2027.</p>
+  <div class="cc">Em toda conversa com fornecedores, copie <b>patrocinio@smartsummit.com.br</b>.</div>
+</div></section>
+
+<section id="regras"><div class="w">
+  <h2>Regras do pavilhão, sem letra miúda</h2>
+  <p class="lead">Normas do evento e do Centro de Convenções ExpoRio Cidade Nova.</p>
+  <div class="rg">
+    <div class="rb"><h3>Pode e deve</h3><ul>
+      <li>Ter sempre um funcionário capacitado no estande, chegando 30 minutos antes da abertura.</li>
+      <li>Fazer ativações, distribuir brindes, folhetos e amostras dentro do estande.</li>
+      <li>Fazer sorteios dentro do estande, respeitando as normas de som e a legislação.</li>
+      <li>Manter o estande limpo durante todo o evento.</li>
+      <li>Usar estruturas autoportantes, dentro da demarcação do estande.</li>
+      <li>Fazer seguro próprio de Responsabilidade Civil e Riscos Diversos.</li>
+    </ul></div>
+    <div class="rb no"><h3>Não pode</h3><ul>
+      <li>Furar, pintar ou demarcar o piso, ou retirar o carpete ou o MDF.</li>
+      <li>Pendurar ou apoiar itens nas paredes e estruturas sem autorização da Organização.</li>
+      <li>Usar gás GLP ou qualquer gás inflamável, instalar pontos de água, fazer banho de espuma, fogos, papel picado ou balões de hélio.</li>
+      <li>Som acima dos limites da boa convivência com os vizinhos.</li>
+      <li>Deixar lixo, caixas ou materiais nas áreas de circulação.</li>
+      <li>Passar material de montagem pelos foyers e pela entrada principal.</li>
+    </ul></div>
+  </div>
+  <div class="eg">
+    <div><b>Energia</b>380V trifásico e 220V monofásico, 60Hz. Aparelhos 110V precisam de transformador próprio.</div>
+    <div><b>Internet</b>Wi-fi ou cabo só com a Htechnet, contratada pelo patrocinador.</div>
+    <div><b>Segurança geral</b>Cuida das áreas comuns. Não vigia estandes nem bens pessoais.</div>
+    <div><b>Saúde</b>Ambulância no dia de arrumação e na desmontagem. Posto médico e UTI móvel nos dias do evento.</div>
+  </div>
+</div></section>
+
+<section id="legalizacao"><div class="w">
+  <h2>Legalização do estande na SEFAZ-RJ</h2>
+  <p class="lead">Todo expositor precisa de autorização de funcionamento provisório da Secretaria de Fazenda do Rio de Janeiro. Estandes com buffet também precisam de Licença Sanitária na IVISA-RIO.</p>
+  <div class="lg">
+    <div><b class="n">1</b><b>Peça a autorização</b><br>Empresas do RJ e MEI-RJ: <a class="lnk" href="https://atendimentodigitalrj.fazenda.rj.gov.br/pages/servico.faces?id=327">serviço 327</a>. Empresas de fora do RJ: <a class="lnk" href="https://atendimentodigitalrj.fazenda.rj.gov.br/pages/servico.faces?id=329">serviço 329</a>.</div>
+    <div><b class="n">2</b><b>Respeite a antecedência</b><br>Até 3 dias úteis antes do início da montagem. Expositores de fora do RJ: no mínimo 5 dias antes.</div>
+    <div><b class="n">3</b><b>Anexe no Portal CAEX</b><br>Envie o documento de liberação até <b>25/02/2027</b>.</div>
+  </div>
+  <div style="margin-top:20px">
+    <details><summary>Prefere que alguém faça por você?</summary><p>A FACILITYDOC é a empresa credenciada para legalização e oferece assessoria por R$ 450,00 (valor a confirmar para 2027). Contato: Debora Santos, debora@facilitydoc.com.br, (21) 99810-6590. Se você tem despachante próprio, pode cuidar da legalização diretamente.</p></details>
+    <details><summary>Brindes e degustação pagam imposto?</summary><p>Sim. A distribuição de brindes é tributada em ICMS de 20% mais 2% de FECP. Vendas, alimentos, medicamentos e produtos estéticos podem gerar outros tributos e exigir autorização da Vigilância Sanitária.</p></details>
+    <details><summary>Como emitir a nota de remessa para exposição?</summary><p>Mercadoria levada só para exposição, sem venda, vai com Nota Fiscal com isenção do ICMS. No campo "Informações Complementares", escreva: "Remessa de mercadoria para simples exposição no [evento, local e datas de início e término] com isenção do ICMS, com base no I Convênio do RJ/67". Se houver venda no local, valem as regras de venda fora do estabelecimento, e a nota deve ficar no estande à disposição do fisco.</p></details>
+    <details><summary>E se eu não tiver a autorização?</summary><p>A multa é de 100 UFIR-RJ por infração, limitada a 2.500 UFIR-RJ, sem prejuízo da cobrança do imposto (Resolução SEFAZ 720/2014, art. 66).</p></details>
+  </div>
+</div></section>
+
+<section id="app"><div class="w apg">
+  <div>
+    <h2>Transforme visitas em leads</h2>
+    <p>O app do Smart Summit 2027 traz programação, palestrantes, timeline de postagens, agendamento de reuniões, quiz e gamificação. Com o Dashboard do Patrocinador, sua equipe lê o QR Code do crachá dos visitantes pelo próprio celular, com vários logins, e todas as leituras vão para um único painel.</p>
+    <div class="lead2" id="lds"></div>
+  </div>
+  <div class="phone" aria-hidden="true"><div class="l">Dashboard do Patrocinador</div><div class="q"></div><div class="l">Lead captado ✓</div><div class="l">Leads em um só painel</div></div>
+</div></section>
+
+<footer><div class="w">
+  <span class="logo">Smart Summit</span>
+  <div>Dúvidas? Fale com a organização: <b>patrocinio@smartsummit.com.br</b><br>Site: smartsummit.com.br · Instagram: @smartsummit</div>
+</div></footer>
+
+<script>
+{
+const C=['MASTER','PRIME','SMART PRO','SMART','BASIC PRO','BASIC'];
+const KIT=['MASTER','PRIME','SMART PRO'];
+const Q={'MASTER':[20,6],'PRIME':[10,5],'SMART PRO':[6,4],'SMART':[4,3],'BASIC PRO':[3,2],'BASIC':[2,1]};
+const BAL={p:'Frente do balcão (adesivo)',u:'0,90m x 0,90m',s:'1,00m x 1,00m'};
+const S={
+ 'MASTER':{kva:4,vars:[{img:'master-parede',n:4,k:'Parede (M2 e M3)',w:9,h:4,m:'4m x 9m',tom:5,sofa:1,art:[{p:'Painel de fundo (lona)',u:'8,88m x 2,75m',s:'9,08m x 2,95m'},BAL]},{img:'master-ilha',n:4,k:'Ilha (M1)',w:6,h:6,m:'6m x 6m',tom:4,sofa:0,ilha:1,art:[{p:'Painel de fundo, 2 unidades (lona)',u:'2,88m x 2,75m',s:'3,08m x 2,95m'},BAL]}],a:36,piso:'Piso MDF branco',it:['Balcão em marcenaria com adesivo frontal e chave','Mesa redonda de vidro com 4 cadeiras','4 puffs brancos','2 poltronas brancas','Sofá branco de 2 lugares','TV LED 50"','Testeira para logomarca','Painel em marcenaria com iluminação e lona impressa']},
+ 'PRIME':{kva:3,vars:[{img:'prime',n:4,k:'Padrão',w:6,h:4,m:'6m x 4m',tom:4,sofa:1,art:[{p:'Painel de fundo, 2 unidades (lona)',u:'5,88m x 2,75m',s:'6,08m x 2,95m'},BAL]}],a:24,piso:'Piso carpete',it:['Balcão em marcenaria com adesivo frontal e chave','Mesa redonda de vidro com 4 cadeiras','4 puffs brancos','2 poltronas brancas','Sofá branco de 2 lugares','TV LED 43"','Testeira para logomarca','Painel em marcenaria com iluminação e lona impressa']},
+ 'SMART PRO':{kva:2,vars:[{img:'smartpro',n:4,k:'Padrão',w:4,h:3,m:'4m x 3m',tom:3,art:[{p:'Painel de fundo (lona)',u:'3,88m x 2,75m',s:'4,08m x 2,95m'},BAL]}],a:12,piso:'Carpete cinza',it:['Balcão em marcenaria com adesivo frontal e chave','Mesa redonda de vidro com 4 cadeiras','3 puffs brancos','TV LED 43"','Painel em marcenaria com iluminação e lona impressa']},
+ 'SMART':{kva:1,vars:[{img:'smart',n:3,k:'Padrão',w:3,h:2,m:'2m x 3m',tom:1,art:[{p:'Painel de fundo (lona)',u:'1,88m x 2,75m',s:'2,08m x 2,95m'},BAL]}],a:6,piso:'Carpete cinza',it:['Balcão em marcenaria com adesivo frontal e chave','Mesa bistrô com 3 banquetas','2 puffs brancos','Painel em marcenaria com iluminação e lona impressa']},
+ 'BASIC PRO':{kva:1,vars:[{img:'basicpro',n:3,k:'Padrão',w:2,h:2,m:'2m x 2m',tom:1,art:[{p:'Painel de fundo (lona)',u:'2,00m x 2,20m',s:'2,20m x 2,40m'},BAL]}],a:4,piso:'Carpete cinza',it:['Balcão em marcenaria com adesivo frontal e chave','1 banqueta','Painel em marcenaria com iluminação e lona impressa']},
+ 'BASIC':{kva:1,vars:[{img:'basic',n:3,k:'Padrão',w:2,h:2,m:'2m x 2m',tom:1,totem:1,art:[{p:'Totem (adesivo)',u:'0,60m x 1,70m',s:'0,70m x 1,80m'},BAL]}],a:4,piso:'Carpete cinza',it:['Balcão em marcenaria com adesivo frontal e chave','Totem em marcenaria com adesivo impresso','1 banco alto']}
+};
+const T=[
+ {id:'sympla-links',d:'2027-02-05',t:'Links do Sympla chegam por e-mail',s:'Enviados pela organização para o cadastro dos convidados.',info:1},
+ {id:'arte',d:'2027-02-16',t:'Enviar a arte da programação visual',s:'Portal CAEX · 1:1, 150 DPI, com sangria'},
+ {id:'kit-info',d:'2027-02-19',t:'Informar o material do Kit VIP',s:'Portal CAEX · diga se vai enviar e qual item',kit:1},
+ {id:'staff',d:'2027-02-19',t:'Cadastrar a equipe de Staff',s:'Portal CAEX · ingresso extra R$ 90,00*'},
+ {id:'alim',d:'2027-02-19',t:'Definir alimentação e bebidas no estande',s:'Fornecedor credenciado em definição · buffet de fora: Termo no Portal CAEX',lbl:'a definir'},
+ {id:'net',d:'2027-02-19',t:'Contratar internet (opcional)',s:'Htechnet · comercial@htechnet.com.br'},
+ {id:'seg',d:'2027-02-19',t:'Contratar segurança do estande (opcional)',s:'Edsonserv · diária de 12h R$ 375,00*'},
+ {id:'kva',d:'2027-02-19',t:'Pedir energia extra e listar equipamentos',s:'Portal CAEX · KVA extra R$ 500,00'},
+ {id:'extras',d:'2027-02-19',t:'Pedir itens extras do estande',s:'2 Vértices · comercial@2vertices.com.br'},
+ {id:'sefaz',d:'2027-02-25',t:'Anexar a liberação da SEFAZ',s:'Portal CAEX'},
+ {id:'leads',d:'2027-02-25',t:'Contratar o Dashboard de leads (opcional)',s:'Portal CAEX · R$ 500,00*',nolead:1},
+ {id:'sympla',d:'2027-02-26',t:'Cadastrar convidados no Sympla',s:'Ingressos Summit VIP e Smart'},
+ {id:'limp',d:'2027-02-27',t:'Pedir limpeza exclusiva (opcional)',s:'Fornecedor credenciado em definição',lbl:'a definir'},
+ {id:'app',d:'2027-02-28',t:'Reunião de apresentação do Dashboard de Leads (app do evento)',s:'Data a definir · agendada pela organização',lead:1,info:1,lbl:'sem data'},
+ {id:'kit-entrega',d:'2027-03-02',t:'Entregar o material do Kit VIP',s:'Salão Nobre · das 10h às 19h',kit:1},
+ {id:'arruma',d:'2027-03-03',t:'Entrega e arrumação do estande, e recebimento de materiais',s:'Das 15h às 20h · a estrutura já estará montada · único horário para receber material',ev:1},
+ {id:'proj',d:'2027-01-15',t:'Solicitar projeto especial de estande (opcional)',s:'Só MASTER e PRIME · direto com a 2 Vértices, sem alterar a estrutura padrão · custo extra do patrocinador',only:['MASTER','PRIME']},
+ {id:'ev1',d:'2027-03-04',t:'Primeiro dia de evento',s:'Das 8h às 21h · equipe no estande 30 min antes',ev:1,info:1},
+ {id:'ev2',d:'2027-03-05',t:'Segundo dia e desmontagem',s:'Evento das 8h às 20h · desmontagem até 23h59',ev:1,info:1}
+];
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const fmt=s=>s.slice(8)+'/'+s.slice(5,7);
+const $=i=>document.getElementById(i);
+let st={cota:'MASTER',v:0,badge:'Summit VIP'};
+try{const x=JSON.parse(localStorage.getItem('ss27-manual')||'null');if(x)st=Object.assign(st,x)}catch(e){}
+if(!(st.badge in {'Summit VIP':1,'Smart':1,'Staff':1,'Palestrante':1,'Top Speaker':1}))st.badge='Summit VIP';
+if(!(st.cota in S))st.cota='MASTER';
+const save=()=>{try{localStorage.setItem('ss27-manual',JSON.stringify(st))}catch(e){}};
+const hasKit=()=>KIT.includes(st.cota);
+const tasks=()=>T.filter(t=>(!t.only||t.only.includes(st.cota))&&(!t.kit||hasKit())&&(!t.nolead||!hasKit())&&(!t.lead||hasKit())).sort((a,b)=>a.d.localeCompare(b.d));
+function renderCotas(){
+ const ch=c=>`<button class="chip" aria-pressed="${c===st.cota}" data-c="${c}">${c}</button>`;
+ $('cotas').innerHTML=`<div class="cg"><small>Patrocínio</small>${C.slice(0,4).map(ch).join('')}</div><div class="cg"><small>Apoio</small>${C.slice(4).map(ch).join('')}</div>`;
+}
+function renderTL(){
+ const now=today(),all=tasks(),act=all.filter(t=>!t.info);
+ const nx=act.filter(t=>pd(t.d)>=now)[0]||all.filter(t=>pd(t.d)>=now)[0];
+ $('tl').innerHTML=all.map(t=>{const dt=pd(t.d),past=dt<now;
+  const dl=`<span class="d">${t.lbl||fmt(t.d)}<small>${t.lbl?'':WD[dt.getDay()]}</small></span>`;
+  const x=`<span class="x"><b>${t.t}${t.kit?'<span class="pill">Kit VIP</span>':''}${t===nx?'<span class="pill nxp">Próximo prazo</span>':''}</b><span>${t.s}</span></span>`;
+  return `<li class="${t.ev?'ev':''} ${past?'done':''} ${t===nx?'nx':''}"><div class="row">${dl}${x}</div></li>`}).join('');
+ if(nx){const n=Math.round((pd(nx.d)-now)/864e5);$('nd').textContent=n;$('ndl').textContent=n===1?'dia':'dias';$('nt').textContent=nx.t;$('nw').textContent=`${fmt(nx.d)}/2027 · ${nx.s}`}
+ else{$('nd').textContent='✓';$('ndl').textContent='';$('nt').textContent='Bom evento!';$('nw').textContent=''}
+}
+function renderStand(){
+ const s=S[st.cota],vi=Math.min(st.v,s.vars.length-1),v=s.vars[vi];
+ $('sth').textContent=`Seu estande ${st.cota}`;
+ $('var').innerHTML=s.vars.length>1?s.vars.map((x,i)=>`<button class="chip" aria-pressed="${i===vi}" data-v="${i}">${x.k}</button>`).join(''):'';
+ $('big').innerHTML=`<div><b>${s.a}m²</b><span>${v.m}</span></div><div><b>${s.kva} KVA${s.kva>1?'s':''}</b><span>de energia incluída</span></div><div><b>${v.tom}</b><span>${v.tom>1?'tomadas':'tomada'}</span></div><div><b>${s.piso.split(' ')[0]==='Piso'?s.piso.replace('Piso ',''):s.piso}</b><span>piso</span></div>`;
+ $('pe').className='pe'+(['MASTER','PRIME'].includes(st.cota)?' show':'');
+ $('items').innerHTML=[s.piso,...s.it.filter(i=>v.sofa!==0||!/Sofá/.test(i))].map(i=>`<li>${i}</li>`).join('');
+ $('art').tBodies[0].innerHTML=v.art.map(a=>`<tr><td>${a.p}</td><td>${a.u}</td><td>${a.s}</td></tr>`).join('');
+ $('cap').textContent=`Projeto ilustrativo do estande ${st.cota}${s.vars.length>1?', modelo '+v.k:''} · ${v.m}. As cores e a arte finais seguem o material enviado pelo patrocinador. ${v.tom>1?'Indique no Portal CAEX a posição das tomadas; uma delas é obrigatoriamente para a TV.':'Indique no Portal CAEX a posição da tomada.'}`;
+ drawGal(v,s);
+}
+function drawGal(v,s){
+ const ord=[...Array(v.n).keys()].slice(1).concat(0).map(i=>`img/${v.img}-${i+1}.jpg?v=2`);
+ const alt=i=>`Estande ${st.cota}${s.vars.length>1?' '+v.k:''}, ${i===ord.length-1?'desenho técnico':'projeto ilustrativo '+(i+1)}`;
+ $('gal').innerHTML=ord.map((u,i)=>`<img src="${u}" alt="${alt(i)}" loading="${i?'lazy':'eager'}" data-i="${i}">`).join('');
+ $('th').innerHTML=ord.map((u,i)=>`<button data-g="${i}" aria-label="Ver imagem ${i+1}" aria-current="${i===0}"><img src="${u}" alt="" loading="lazy"></button>`).join('');
+ $('gal').scrollLeft=0;
+}
+const gi=()=>Math.round($('gal').scrollLeft/$('gal').clientWidth);
+const go=i=>{const g=$('gal'),n=g.children.length;i=(i+n)%n;g.scrollTo({left:i*g.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+function renderKit(){
+ $('kst').className='status '+(hasKit()?'y':'n');
+ $('kst').textContent=hasKit()?`Sua cota ${st.cota} tem direito a incluir material no Kit VIP.`:`A cota ${st.cota} não inclui material no Kit VIP. O benefício vale a partir da cota SMART PRO.`;
+ $('lds').textContent=hasKit()?`Sua cota ${st.cota} já inclui o Dashboard do Patrocinador. A organização vai agendar uma reunião para apresentar a ferramenta, com data a definir.`:`Para a cota ${st.cota}, o Dashboard com captação de leads pode ser contratado no Portal CAEX por R$ 500,00 (valor a confirmar), até 25/02/2027.`;
+}
+const EX=[['R$ 190','Ponto de energia extra'],['R$ 500','KVA extra (Portal CAEX)',0],['R$ 160','Bistrô extra'],['R$ 125','Banqueta extra'],['R$ 115','Puff extra']];
+$('ex').innerHTML=EX.map(([a,b,c])=>`<div><b class="${c===0?'ok':''}">${a}</b><span>${b}</span></div>`).join('');
+const F=[
+ {c:'Montadora oficial',n:'2 Vértices Arquitetura',l:['comercial@2vertices.com.br','Cópia: anderson@ e bete@2vertices.com.br'],e:'comercial@2vertices.com.br',d:'19/02'},
+ {c:'Alimentação e bebidas',n:'Em definição',l:['O fornecedor credenciado será divulgado em breve','Buffet de fora: Termo de Responsabilidade no Portal CAEX'],d:'a definir'},
+ {c:'Internet (obrigatório)',n:'Htechnet',l:['comercial@htechnet.com.br','Wi-fi ou cabeada'],e:'comercial@htechnet.com.br',d:'19/02'},
+ {c:'Segurança do estande',n:'Edsonserv Serviços',l:['Paulo Henrique · edsonserv@uol.com.br','(21) 97669-0585 · diária 12h R$ 375,00*'],e:'edsonserv@uol.com.br',d:'19/02'},
+ {c:'Limpeza exclusiva',n:'Em definição',l:['O fornecedor credenciado será divulgado em breve','Ao pedir, informe a metragem do estande'],d:'a definir'},
+ {c:'Legalização',n:'FACILITYDOC',l:['Debora Santos · debora@facilitydoc.com.br','(21) 99810-6590 · assessoria R$ 450,00*'],e:'debora@facilitydoc.com.br',d:'25/02'}
+];
+$('fg').innerHTML=F.map(f=>`<div class="fc"><span class="cat">${f.c}</span><span class="nm">${f.n}</span>${f.l.map(x=>`<span class="ln">${x}</span>`).join('')}<div class="ft"><span class="dl">Prazo ${f.d}</span>${f.e?`<button class="cp" data-e="${f.e}">Copiar e-mail</button>`:''}</div></div>`).join('');
+const B={'Summit VIP':{ple:1,vip:2,sal:1,fei:1},'Smart':{ple:1,sal:1,fei:1},'Staff':{ple:1,fei:1,bks:2},'Palestrante':{ple:1,sal:1,fei:1},'Top Speaker':{ple:1,sal:1,fei:1,bks:2}};
+const BN={'Summit VIP':'No Espaço Summit VIP, é obrigatório apresentar o crachá Summit VIP e a pulseira VIP juntos. Só um dos dois não dá acesso.','Palestrante':'O Backstage atende a Plenária principal e é exclusivo dos Top Speakers, que palestram nela.','Top Speaker':'No Backstage, o acesso é somente à Sala de Palestrantes, ao lado da Plenária. Ele é exclusivo de quem palestra na Plenária principal.','Staff':'Exclusivo para quem trabalha no estande (recepcionistas, promotores e fornecedores). O Backstage só é liberado com autorização de uma pessoa da Produção do evento. Não é convite: clientes e colaboradores que vão assistir às palestras usam os ingressos do Sympla.','Smart':'Acesso à Plenária principal, às salas paralelas e à Feira de Negócios. O Espaço Summit VIP é exclusivo do crachá Summit VIP com pulseira.'};
+const CN={'Summit VIP':{vip:'Acesso somente com o crachá Summit VIP e a pulseira VIP juntos. Só um dos dois não dá acesso.'},'Top Speaker':{bks:'Acesso somente à Sala de Palestrantes, ao lado da Plenária principal.'},'Staff':{bks:'Acesso somente com liberação de uma pessoa da Produção do evento.'}};
+function renderBadges(){
+ $('bd').innerHTML=Object.keys(B).map(b=>`<button class="chip" aria-pressed="${b===st.badge}" data-b="${b}">${b}</button>`).join('');
+ const a=B[st.badge]||{};
+ document.querySelectorAll('.ar span[data-a]').forEach(e=>{const k=a[e.dataset.a];e.className=k===1?'on':k===2?'cond tip':'off';const tp=k===2&&(CN[st.badge]||{})[e.dataset.a];if(tp){e.dataset.tip=tp;e.tabIndex=0;e.setAttribute('aria-label',e.textContent+': '+tp)}else{delete e.dataset.tip;e.removeAttribute('tabindex');e.removeAttribute('aria-label')}});
+ const n=BN[st.badge];$('an').className='an'+(n?' show':'');$('an').textContent=n||'';
+}
+function renderQ(){
+ const q=Q[st.cota];$('qi').textContent=q[0];$('qs').textContent=q[1];
+ $('qtb').tBodies[0].innerHTML=C.map(c=>`<tr class="${c===st.cota?'me':''}"><td>${c}</td><td>${Q[c][0]}</td><td>${Q[c][1]}</td></tr>`).join('');
+}
+function all(){renderQ();renderCotas();renderTL();renderStand();renderKit();renderBadges()}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c){st.cota=b.dataset.c;st.v=0;save();all()}
+ else if(b.dataset.v){st.v=+b.dataset.v;save();renderStand()}
+ else if(b.dataset.g){go(+b.dataset.g)}
+ else if(b.id==='gp'){go(gi()-1)}
+ else if(b.id==='gx'){go(gi()+1)}
+ else if(b.dataset.b){st.badge=b.dataset.b;save();renderBadges()}
+ else if(b.dataset.e){const t=b.textContent;navigator.clipboard?.writeText(b.dataset.e).then(()=>{b.textContent='Copiado!';setTimeout(()=>b.textContent=t,1500)}).catch(()=>{b.textContent=b.dataset.e})}
+});
+$('gal').addEventListener('scroll',()=>{const i=gi();document.querySelectorAll('#th button').forEach((b,k)=>b.setAttribute('aria-current',k===i))},{passive:true});
+$('gal').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(gi()+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(gi()-1)}});
+all();
+}
+</script>
+<script>
+document.addEventListener('error',e=>{const t=e.target;if(t.tagName!=='IMG'||!t.closest('.gal,.th'))return;const p=document.querySelector('.plan');if(!p||p.dataset.noimg)return;p.dataset.noimg=1;p.querySelector('.gal').style.display='none';p.querySelector('.gn').style.display='none';document.getElementById('cap').insertAdjacentHTML('beforebegin','<p style="margin:0 0 8px;font-weight:600">A planta e as imagens do seu estande estão no Portal CAEX.</p>')},true);
+</script>
+</body>
+</html>

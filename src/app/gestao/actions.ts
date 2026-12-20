@@ -1,0 +1,410 @@
+'use server'
+import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
+import { gestaoCtx } from '@/lib/ctx'
+import { can, permsDe, MODULOS, ACOES } from '@/lib/perms'
+import { audit } from '@/lib/audit'
+import { ensureAuthUser } from '@/lib/access'
+import { sbAdmin } from '@/lib/supabase/admin'
+import { avisarPatrocinador } from '@/lib/notify'
+import { str, parseValor, maskCnpj, okUrl, erroUrl, dt } from '@/lib/format'
+import { itemNome } from '@/lib/labels'
+
+async function ctx(modulo: string, acao: string, back: string) {
+  const c = await gestaoCtx()
+  if (!can(c.admin, modulo, acao)) redirect(erroUrl(back, 'Seu perfil não tem permissão para esta ação'))
+  return c
+}
+const me = (c: Awaited<ReturnType<typeof gestaoCtx>>) => ({ id: c.user.id, nome: c.admin.nome as string })
+const fail = (back: string, e: unknown): never => redirect(erroUrl(back, e instanceof Error ? e.message : String((e as any)?.message ?? e)))
+
+// ---------------------------------------------------------------- Eventos
+
+export async function createEvent(fd: FormData) {
+  const back = '/gestao/eventos/novo'
+  const c = await ctx('eventos', 'criar', back)
+  const nome = str(fd, 'nome'), edicao = str(fd, 'edicao')
+  const slug = (str(fd, 'slug') || `${nome}-${edicao}`).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  if (!nome || !edicao || !str(fd, 'inicio') || !str(fd, 'fim')) redirect(erroUrl(back, 'Preencha nome, edição e datas'))
+  const { data: ev, error } = await c.supabase
+    .from('events')
+    .insert({
+      nome, edicao, slug, inicio: str(fd, 'inicio'), fim: str(fd, 'fim'), local: str(fd, 'local'), cidade: str(fd, 'cidade'),
+      status: 'ativa', prazo_logo: str(fd, 'prazo_logo') || null, prazo_brandbook: str(fd, 'prazo_brandbook') || null, prazo_artes: str(fd, 'prazo_artes') || null,
+    })
+    .select()
+    .single()
+  if (error) fail(back, /duplicate/.test(error.message) ? 'Já existe uma edição com este endereço (slug)' : error)
+  const copiar = str(fd, 'copiar_de')
+  if (copiar) {
+    const { data: qs } = await c.supabase.from('quotas').select('*, pieces:quota_pieces(*)').eq('event_id', copiar)
+    for (const q of qs ?? []) {
+      const { data: nq } = await c.supabase
+        .from('quotas')
+        .insert({ event_id: ev.id, nome: q.nome, ordem: q.ordem, valor_referencia: q.valor_referencia, ingressos: q.ingressos, staff_incluido: q.staff_incluido, kva: q.kva, area: q.area, kit_vip: q.kit_vip, leads: q.leads })
+        .select()
+        .single()
+      if (nq && q.pieces?.length)
+        await c.supabase.from('quota_pieces').insert(q.pieces.map((p: any) => ({ quota_id: nq.id, chave: p.chave, nome: p.nome, espaco_util: p.espaco_util, com_sangria: p.com_sangria, ordem: p.ordem })))
+    }
+  }
+  await audit(me(c), 'Criou a edição' + (copiar ? ' copiando as cotas de outra edição' : ''), `${nome} ${edicao}`, ev.id)
+  redirect(okUrl(`/gestao/eventos/${ev.id}`, 'Edição criada'))
+}
+
+export async function updateEvent(fd: FormData) {
+  const id = str(fd, 'id')
+  const back = `/gestao/eventos/${id}`
+  const c = await ctx('eventos', 'editar', back)
+  const { error } = await c.supabase
+    .from('events')
+    .update({ nome: str(fd, 'nome'), edicao: str(fd, 'edicao'), slug: str(fd, 'slug'), inicio: str(fd, 'inicio'), fim: str(fd, 'fim'), local: str(fd, 'local'), cidade: str(fd, 'cidade') })
+    .eq('id', id)
+  if (error) fail(back, error)
+  await audit(me(c), 'Editou os dados da edição', str(fd, 'nome') + ' ' + str(fd, 'edicao'), id)
+  redirect(okUrl(back, 'Dados salvos'))
+}
+
+export async function setEventStatus(fd: FormData) {
+  const id = str(fd, 'id'), status = str(fd, 'status')
+  const back = `/gestao/eventos/${id}?tab=status`
+  const c = await ctx('eventos', 'editar', back)
+  const { error } = await c.supabase.from('events').update({ status }).eq('id', id)
+  if (error) fail(back, error)
+  await audit(me(c), 'Alterou o status da edição para ' + status, id, id)
+  redirect(okUrl(back, 'Status atualizado'))
+}
+
+/** Prazos de logomarca, brandbook e artes, com aviso opcional aos patrocinadores */
+export async function setPrazos(fd: FormData) {
+  const id = str(fd, 'id')
+  const back = str(fd, 'back') || `/gestao/eventos/${id}?tab=prazos`
+  const c = await ctx('eventos', 'editar', back)
+  const { data: old } = await c.supabase.from('events').select('*').eq('id', id).single()
+  const novo = { prazo_logo: str(fd, 'prazo_logo') || null, prazo_brandbook: str(fd, 'prazo_brandbook') || null, prazo_artes: str(fd, 'prazo_artes') || null }
+  const { error } = await c.supabase.from('events').update(novo).eq('id', id)
+  if (error) fail(back, error)
+  const mudou = (Object.keys(novo) as (keyof typeof novo)[]).filter((k) => (old?.[k] ?? null) !== novo[k])
+  let avisados = 0
+  if (mudou.length && fd.get('avisar') === 'on') {
+    const { data: ps } = await c.supabase.from('participations').select('id').eq('event_id', id).in('acesso', ['ativo', 'aguardando'])
+    const linhas = [
+      `A organização do ${old.nome} ${old.edicao} atualizou os prazos de entrega:`,
+      `Logomarca: ${dt(novo.prazo_logo)} · Brandbook: ${dt(novo.prazo_brandbook)} · Artes do estande: ${dt(novo.prazo_artes)}.`,
+    ]
+    for (const p of ps ?? []) await avisarPatrocinador(p.id, `Prazos atualizados · ${old.nome} ${old.edicao}`, linhas, '/portal')
+    avisados = ps?.length ?? 0
+  }
+  await audit(me(c), 'Alterou os prazos de entrega', `${old?.nome} ${old?.edicao}`, id)
+  redirect(okUrl(back, mudou.length ? `Prazos salvos${avisados ? `. ${avisados} patrocinador(es) avisado(s) por e-mail` : ''}` : 'Nada mudou'))
+}
+
+export async function saveQuota(fd: FormData) {
+  const eventId = str(fd, 'event_id'), id = str(fd, 'id')
+  const back = `/gestao/eventos/${eventId}?tab=cotas`
+  const c = await ctx('eventos', 'editar', back)
+  const row = {
+    nome: str(fd, 'nome').toUpperCase(),
+    valor_referencia: parseValor(fd.get('valor_referencia')),
+    ingressos: Number(fd.get('ingressos') || 0),
+    staff_incluido: Number(fd.get('staff_incluido') || 0),
+    kva: Number(fd.get('kva') || 0),
+    area: str(fd, 'area'),
+    kit_vip: fd.get('kit_vip') === 'on',
+    leads: fd.get('leads') === 'on',
+  }
+  if (!row.nome) redirect(erroUrl(back, 'Informe o nome da cota'))
+  const { error } = id
+    ? await c.supabase.from('quotas').update(row).eq('id', id)
+    : await c.supabase.from('quotas').insert({ ...row, event_id: eventId, ordem: 99 })
+  if (error) fail(back, /duplicate/.test(error.message) ? 'Já existe uma cota com este nome' : error)
+  await audit(me(c), (id ? 'Editou' : 'Criou') + ' a cota ' + row.nome, eventId, eventId)
+  redirect(okUrl(back, 'Cota salva'))
+}
+
+export async function savePiece(fd: FormData) {
+  const eventId = str(fd, 'event_id')
+  const back = `/gestao/eventos/${eventId}?tab=cotas`
+  const c = await ctx('eventos', 'editar', back)
+  const quota_id = str(fd, 'quota_id')
+  const nome = str(fd, 'nome')
+  const chave = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
+  if (!nome) redirect(erroUrl(back, 'Informe o nome da peça'))
+  const { error } = await c.supabase.from('quota_pieces').insert({ quota_id, chave, nome, espaco_util: str(fd, 'espaco_util'), com_sangria: str(fd, 'com_sangria'), ordem: 9 })
+  if (error) fail(back, /duplicate/.test(error.message) ? 'Já existe uma peça com este nome nesta cota' : error)
+  // Cria a entrega da nova peça nas participações da cota
+  const adm = sbAdmin()
+  const { data: ps } = await adm.from('participations').select('id').eq('quota_id', quota_id)
+  for (const p of ps ?? []) await adm.from('participations').update({ quota_id }).eq('id', p.id)
+  await audit(me(c), 'Adicionou a peça ' + nome, quota_id, eventId)
+  redirect(okUrl(back, 'Peça adicionada'))
+}
+
+// ---------------------------------------------------------------- Patrocinadores
+
+async function linkContactAccess(
+  c: Awaited<ReturnType<typeof gestaoCtx>>,
+  contactId: string,
+  pid: string,
+  email: string,
+  nome: string,
+  modo: string,
+  senha: string,
+) {
+  if (modo === 'depois') {
+    await c.supabase.from('contact_access').upsert({ contact_id: contactId, participation_id: pid, convite: 'pendente', ativo: true })
+    return 'Contato cadastrado, sem acesso por enquanto'
+  }
+  const r = await ensureAuthUser(email, nome, modo === 'senha' ? 'senha' : 'convite', senha)
+  await sbAdmin().from('contacts').update({ user_id: r.userId }).eq('id', contactId)
+  await c.supabase
+    .from('contact_access')
+    .upsert({ contact_id: contactId, participation_id: pid, convite: r.estado, enviado_em: new Date().toISOString(), ativo: true })
+  return r.estado === 'senha_provisoria' ? 'Acesso criado com senha provisória' : 'Convite enviado por e-mail'
+}
+
+export async function createSponsor(fd: FormData) {
+  const back = '/gestao/patrocinadores/novo'
+  const c = await ctx('patrocinadores', 'criar', back)
+  if (!c.event) redirect(erroUrl(back, 'Cadastre uma edição primeiro'))
+  const cnpj = maskCnpj(str(fd, 'cnpj'))
+  const email = str(fd, 'email').toLowerCase()
+  if (cnpj.replace(/\D/g, '').length !== 14) redirect(erroUrl(back, 'Informe os 14 dígitos do CNPJ'))
+  if (!str(fd, 'quota_id')) redirect(erroUrl(back, 'Escolha a cota'))
+  if (!str(fd, 'nome') || !/^\S+@\S+\.\S+$/.test(email)) redirect(erroUrl(back, 'Informe nome e e-mail válidos do contato'))
+
+  // Empresa: reaproveita pelo CNPJ
+  let { data: company } = await c.supabase.from('companies').select('*').eq('cnpj', cnpj).maybeSingle()
+  if (!company) {
+    if (!str(fd, 'razao_social') || !str(fd, 'nome_fantasia')) redirect(erroUrl(back, 'Informe razão social e nome fantasia'))
+    const r = await c.supabase.from('companies').insert({ cnpj, razao_social: str(fd, 'razao_social'), nome_fantasia: str(fd, 'nome_fantasia'), endereco: str(fd, 'endereco') }).select().single()
+    if (r.error) fail(back, r.error)
+    company = r.data
+  }
+  const { data: part, error: pe } = await c.supabase
+    .from('participations')
+    .insert({ event_id: c.event.id, company_id: company.id, quota_id: str(fd, 'quota_id'), valor: parseValor(fd.get('valor')) })
+    .select()
+    .single()
+  if (pe) fail(back, /duplicate/.test(pe.message) ? 'Esta empresa já participa desta edição' : pe)
+
+  // Contato
+  let { data: contact } = await c.supabase.from('contacts').select('*').eq('email', email).maybeSingle()
+  if (contact && contact.company_id !== company.id) {
+    redirect(erroUrl(`/gestao/patrocinadores/${part.id}?tab=contatos`, 'Patrocinador cadastrado, mas o e-mail do contato já pertence a outra empresa. Adicione outro contato.'))
+  }
+  if (!contact) {
+    const r = await c.supabase.from('contacts').insert({ company_id: company.id, nome: str(fd, 'nome'), email, cargo: str(fd, 'cargo') }).select().single()
+    if (r.error) fail(back, r.error)
+    contact = r.data
+  }
+  let msg = 'Patrocinador cadastrado'
+  try {
+    msg += '. ' + (await linkContactAccess(c, contact.id, part.id, email, contact.nome, str(fd, 'modo'), String(fd.get('senha') ?? '')))
+  } catch (e) {
+    await audit(me(c), 'Cadastrou patrocinador', company.nome_fantasia, c.event.id)
+    redirect(erroUrl(`/gestao/patrocinadores/${part.id}?tab=contatos`, 'Patrocinador cadastrado, mas o acesso falhou: ' + (e as Error).message))
+  }
+  await audit(me(c), 'Cadastrou patrocinador', company.nome_fantasia, c.event.id)
+  redirect(okUrl(`/gestao/patrocinadores/${part.id}?tab=contatos`, msg))
+}
+
+export async function updateCompany(fd: FormData) {
+  const pid = str(fd, 'pid')
+  const back = `/gestao/patrocinadores/${pid}`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const { error } = await c.supabase
+    .from('companies')
+    .update({ razao_social: str(fd, 'razao_social'), nome_fantasia: str(fd, 'nome_fantasia'), endereco: str(fd, 'endereco') })
+    .eq('id', str(fd, 'company_id'))
+  if (error) fail(back, error)
+  await audit(me(c), 'Editou os dados da empresa', str(fd, 'nome_fantasia'), c.event?.id ?? null)
+  redirect(okUrl(back, 'Dados da empresa salvos'))
+}
+
+export async function updateParticipation(fd: FormData) {
+  const pid = str(fd, 'pid')
+  const back = `/gestao/patrocinadores/${pid}`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const { error } = await c.supabase.from('participations').update({ quota_id: str(fd, 'quota_id'), valor: parseValor(fd.get('valor')) }).eq('id', pid)
+  if (error) fail(back, error)
+  await audit(me(c), 'Editou a participação (cota e valor)', pid, c.event?.id ?? null)
+  redirect(okUrl(back, 'Participação salva'))
+}
+
+export async function setAcesso(fd: FormData) {
+  const pid = str(fd, 'pid'), acesso = str(fd, 'acesso')
+  const back = `/gestao/patrocinadores/${pid}`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const { data: p, error } = await c.supabase.from('participations').update({ acesso }).eq('id', pid).select('*, company:companies(nome_fantasia)').single()
+  if (error) fail(back, error)
+  const txt = { ativo: 'Reativou o acesso', suspenso: 'Suspendeu o acesso', encerrado: 'Encerrou a participação' }[acesso] ?? 'Alterou o acesso'
+  await audit(me(c), txt, p.company.nome_fantasia, p.event_id)
+  redirect(okUrl(back, txt))
+}
+
+export async function addContact(fd: FormData) {
+  const pid = str(fd, 'pid')
+  const back = `/gestao/patrocinadores/${pid}?tab=contatos`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const email = str(fd, 'email').toLowerCase()
+  if (!str(fd, 'nome') || !/^\S+@\S+\.\S+$/.test(email)) redirect(erroUrl(back, 'Informe nome e e-mail válidos'))
+  const { data: p } = await c.supabase.from('participations').select('*').eq('id', pid).single()
+  let { data: contact } = await c.supabase.from('contacts').select('*').eq('email', email).maybeSingle()
+  if (contact && contact.company_id !== p.company_id) redirect(erroUrl(back, 'Este e-mail já pertence a um contato de outra empresa'))
+  if (!contact) {
+    const r = await c.supabase.from('contacts').insert({ company_id: p.company_id, nome: str(fd, 'nome'), email, cargo: str(fd, 'cargo') }).select().single()
+    if (r.error) fail(back, r.error)
+    contact = r.data
+  }
+  let msg = ''
+  try {
+    msg = await linkContactAccess(c, contact.id, pid, email, contact.nome, str(fd, 'modo'), String(fd.get('senha') ?? ''))
+  } catch (e) {
+    fail(back, e)
+  }
+  await audit(me(c), 'Adicionou contato', `${contact.nome} (${email})`, p.event_id)
+  redirect(okUrl(back, msg))
+}
+
+/** Ações sobre o acesso de um contato: reenviar, senha, invalidar, revogar, restaurar */
+export async function contactAction(fd: FormData) {
+  const pid = str(fd, 'pid'), cid = str(fd, 'contact_id'), op = str(fd, 'op')
+  const back = `/gestao/patrocinadores/${pid}?tab=contatos`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const { data: k } = await c.supabase.from('contacts').select('*').eq('id', cid).single()
+  const { data: p } = await c.supabase.from('participations').select('event_id').eq('id', pid).single()
+  let msg = ''
+  try {
+    if (op === 'reenviar' || op === 'senha') {
+      msg = await linkContactAccess(c, cid, pid, k.email, k.nome, op === 'senha' ? 'senha' : 'convite', String(fd.get('senha') ?? ''))
+    } else if (op === 'invalidar') {
+      await c.supabase.from('contact_access').update({ convite: 'invalidado' }).eq('contact_id', cid).eq('participation_id', pid)
+      msg = 'Convite invalidado'
+    } else if (op === 'revogar') {
+      await c.supabase.from('contact_access').update({ ativo: false }).eq('contact_id', cid).eq('participation_id', pid)
+      msg = 'Acesso revogado'
+    } else if (op === 'restaurar') {
+      await c.supabase.from('contact_access').update({ ativo: true, convite: k.user_id ? 'ativado' : 'pendente' }).eq('contact_id', cid).eq('participation_id', pid)
+      msg = 'Acesso restaurado'
+    }
+  } catch (e) {
+    fail(back, e)
+  }
+  await audit(me(c), msg, `${k.nome} (${k.email})`, p?.event_id ?? null)
+  redirect(okUrl(back, msg))
+}
+
+// ---------------------------------------------------------------- Entregas
+
+export async function reviewDelivery(fd: FormData) {
+  const id = str(fd, 'delivery_id')
+  const aprovar = str(fd, 'decisao') === 'aprovar'
+  const back = `/gestao/entregas/${id}`
+  const c = await ctx('entregas', 'aprovar', back)
+  const { data: pid, error } = await c.supabase.rpc('review_delivery', { p_delivery: id, p_aprovar: aprovar, p_feedback: str(fd, 'feedback') })
+  if (error) fail(back, error)
+  const { data: d } = await c.supabase.from('deliveries').select('item, participation:participations(quota_id)').eq('id', id).single()
+  const { data: pecas } = await c.supabase.from('quota_pieces').select('*').eq('quota_id', (d as any)?.participation?.quota_id ?? '')
+  const nome = itemNome(d?.item ?? '', pecas ?? [])
+  await avisarPatrocinador(
+    pid as string,
+    aprovar ? `Aprovado: ${nome}` : `Correção pedida: ${nome}`,
+    aprovar ? [`A organização aprovou: ${nome}.`] : [`A organização pediu uma correção em: ${nome}.`, `Motivo: ${str(fd, 'feedback')}`],
+    d?.item === 'logo' || d?.item === 'brandbook' ? '/portal/identidade' : '/portal/materiais',
+  )
+  revalidatePath('/gestao', 'layout')
+  redirect(okUrl(str(fd, 'next') || '/gestao/entregas', aprovar ? 'Entrega aprovada. O patrocinador foi avisado.' : 'Correção pedida. O patrocinador foi avisado.'))
+}
+
+// ---------------------------------------------------------------- Comunicação
+
+export async function sendMessageGestao(fd: FormData) {
+  const thread = str(fd, 'thread_id') || null
+  const pid = str(fd, 'participation_id') || null
+  const back = thread ? `/gestao/comunicacao?t=${thread}` : '/gestao/comunicacao?novo=1'
+  const c = await ctx('comunicacao', 'criar', back)
+  const { data: tid, error } = await c.supabase.rpc('send_message', {
+    p_thread: thread, p_participation: pid, p_lado: 'gestao', p_assunto: str(fd, 'assunto'), p_categoria: str(fd, 'categoria'), p_texto: str(fd, 'texto'),
+  })
+  if (error) fail(back, error)
+  const { data: t } = await c.supabase.from('threads').select('participation_id, assunto').eq('id', tid).single()
+  await avisarPatrocinador(t!.participation_id, `Nova mensagem da organização: ${t!.assunto}`, [`A organização enviou uma mensagem sobre "${t!.assunto}".`, 'Abra o CAEX para ler e responder.'], '/portal/mensagens?t=' + tid)
+  redirect(okUrl(`/gestao/comunicacao?t=${tid}`, 'Mensagem enviada. O patrocinador foi avisado por e-mail.'))
+}
+
+export async function setThreadStatus(fd: FormData) {
+  const t = str(fd, 'thread_id')
+  const back = `/gestao/comunicacao?t=${t}`
+  const c = await ctx('comunicacao', 'criar', back)
+  const { error } = await c.supabase.rpc('set_thread_status', { p_thread: t, p_status: str(fd, 'status') })
+  if (error) fail(back, error)
+  redirect(okUrl(back, str(fd, 'status') === 'resolvida' ? 'Conversa resolvida' : 'Conversa reaberta'))
+}
+
+// ---------------------------------------------------------------- Usuários da Gestão
+
+function permsFromForm(fd: FormData, perfil: string) {
+  if (fd.get('custom') !== 'on') return permsDe(perfil)
+  const o: Record<string, string[]> = {}
+  MODULOS.forEach(([m]) => (o[m] = ACOES.map(([a]) => a).filter((a) => fd.get(`p_${m}_${a}`) === 'on')))
+  return o
+}
+
+export async function createAdmin(fd: FormData) {
+  const back = '/gestao/usuarios?novo=1'
+  const c = await ctx('usuarios', 'admin', back)
+  const email = str(fd, 'email').toLowerCase(), nome = str(fd, 'nome'), perfil = str(fd, 'perfil')
+  if (!nome || !/^\S+@\S+\.\S+$/.test(email)) redirect(erroUrl(back, 'Informe nome e e-mail válidos'))
+  const eventos = fd.getAll('eventos').map(String)
+  if (perfil !== 'admin_geral' && !eventos.length) redirect(erroUrl(back, 'Escolha pelo menos uma edição'))
+  let userId = ''
+  let estado = ''
+  try {
+    const r = await ensureAuthUser(email, nome, str(fd, 'modo') === 'senha' ? 'senha' : 'convite', String(fd.get('senha') ?? ''))
+    userId = r.userId
+    estado = r.estado
+  } catch (e) {
+    fail(back, e)
+  }
+  const a = sbAdmin()
+  const { error } = await a.from('admin_users').upsert({ user_id: userId, nome, email, perfil, permissions: permsDe(perfil), todos_eventos: perfil === 'admin_geral', ativo: true })
+  if (error) fail(back, error)
+  await a.from('admin_user_events').delete().eq('user_id', userId)
+  if (perfil !== 'admin_geral' && eventos.length) await a.from('admin_user_events').insert(eventos.map((event_id) => ({ user_id: userId, event_id })))
+  await audit(me(c), 'Criou usuário da Gestão (' + perfil + ')', `${nome} (${email})`, null)
+  redirect(okUrl('/gestao/usuarios', estado === 'senha_provisoria' ? 'Usuário criado com senha provisória' : 'Convite enviado para ' + email))
+}
+
+export async function updateAdmin(fd: FormData) {
+  const uid = str(fd, 'user_id')
+  const back = `/gestao/usuarios?edit=${uid}`
+  const c = await ctx('usuarios', 'admin', back)
+  const perfil = str(fd, 'perfil')
+  const eventos = fd.getAll('eventos').map(String)
+  if (uid === c.user.id && (perfil !== c.admin.perfil || fd.get('ativo') !== 'on')) redirect(erroUrl(back, 'Você não pode mudar o próprio perfil nem se desativar'))
+  const a = sbAdmin()
+  const { error } = await a
+    .from('admin_users')
+    .update({ nome: str(fd, 'nome'), perfil, permissions: permsFromForm(fd, perfil), todos_eventos: perfil === 'admin_geral', ativo: fd.get('ativo') === 'on' })
+    .eq('user_id', uid)
+  if (error) fail(back, error)
+  await a.from('admin_user_events').delete().eq('user_id', uid)
+  if (perfil !== 'admin_geral' && eventos.length) await a.from('admin_user_events').insert(eventos.map((event_id) => ({ user_id: uid, event_id })))
+  await audit(me(c), 'Alterou usuário da Gestão', str(fd, 'nome'), null)
+  redirect(okUrl('/gestao/usuarios', 'Usuário atualizado'))
+}
+
+export async function resetAdminAccess(fd: FormData) {
+  const uid = str(fd, 'user_id')
+  const back = `/gestao/usuarios?edit=${uid}`
+  const c = await ctx('usuarios', 'admin', back)
+  const { data: u } = await sbAdmin().from('admin_users').select('*').eq('user_id', uid).single()
+  try {
+    await ensureAuthUser(u.email, u.nome, str(fd, 'modo') === 'senha' ? 'senha' : 'convite', String(fd.get('senha') ?? ''))
+  } catch (e) {
+    fail(back, e)
+  }
+  await audit(me(c), str(fd, 'modo') === 'senha' ? 'Definiu senha provisória' : 'Reenviou convite', u.email, null)
+  redirect(okUrl(back, str(fd, 'modo') === 'senha' ? 'Senha provisória definida' : 'Link de acesso enviado'))
+}

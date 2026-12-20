@@ -1,0 +1,223 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { gestaoCtx } from '@/lib/ctx'
+import { can, canPreview } from '@/lib/perms'
+import { PageHead, Chip, Tabs, NoPerm, Empty, Bar } from '@/components/ui'
+import { Submit, Confirm, AccessModeFields } from '@/components/client'
+import { Icon } from '@/components/Icon'
+import { ACESSO, CONVITE, ENTREGA, THREAD, itemNome } from '@/lib/labels'
+import { brl, dt, dtHora, type Row } from '@/lib/format'
+import { concl, prazoDe, ordemItem } from '@/lib/entregas'
+import { updateCompany, updateParticipation, setAcesso, addContact, contactAction } from '../../actions'
+
+export default async function Patrocinador({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; senha?: string }> }) {
+  const { id } = await params
+  const { tab = 'geral', senha } = await searchParams
+  const c = await gestaoCtx()
+  if (!can(c.admin, 'patrocinadores')) return <NoPerm />
+  const { data: p } = await c.supabase.from('participations').select('*, company:companies(*), event:events(*), quota:quotas(*)').eq('id', id).maybeSingle()
+  if (!p) notFound()
+  const ev = p.event as Row
+  const co = p.company as Row
+  const ok = ev.status === 'ativa' && can(c.admin, 'patrocinadores', 'editar')
+  const [{ data: access }, { data: dels }, { data: pecas }, { data: threads }, { data: others }, { data: quotas }, { data: logs }] = await Promise.all([
+    c.supabase.from('contact_access').select('*, contact:contacts(*)').eq('participation_id', id),
+    c.supabase.from('deliveries').select('*, versions:delivery_versions(*)').eq('participation_id', id),
+    c.supabase.from('quota_pieces').select('*').eq('quota_id', p.quota_id),
+    c.supabase.from('threads').select('*').eq('participation_id', id).order('updated_at', { ascending: false }),
+    c.supabase.from('participations').select('*, event:events(nome, edicao), quota:quotas(nome)').eq('company_id', co.id).neq('id', id),
+    c.supabase.from('quotas').select('id, nome').eq('event_id', ev.id).order('ordem'),
+    c.supabase.from('audit_log').select('*').eq('alvo', co.nome_fantasia).order('at', { ascending: false }).limit(50),
+  ])
+  const ds = ((dels ?? []) as Row[]).sort((a, b) => ordemItem(a.item) - ordemItem(b.item))
+  const base = `/gestao/patrocinadores/${id}`
+  return (
+    <>
+      <PageHead
+        crumbs={[[`${ev.nome} ${ev.edicao}`, '/gestao'], ['Patrocinadores', '/gestao/patrocinadores'], [co.nome_fantasia]]}
+        title={co.nome_fantasia}
+        desc={`${co.cnpj} · Cota ${p.quota.nome} · ${ev.nome} ${ev.edicao}`}
+        actions={
+          <>
+            <Chip t={ACESSO[p.acesso]} />
+            {canPreview(c.admin) && <a className="btn sm" href={`/gestao/ver-como/${id}`}><Icon n="eye" s={16} />Ver como patrocinador</a>}
+            {ok && p.acesso !== 'encerrado' && (
+              <form action={setAcesso}>
+                <input type="hidden" name="pid" value={id} />
+                <input type="hidden" name="acesso" value={p.acesso === 'suspenso' ? 'ativo' : 'suspenso'} />
+                {p.acesso === 'suspenso' ? <Submit className="btn sm">Reativar acesso</Submit> : <Confirm label="Confirmar suspensão"><Icon n="lock" s={14} />Suspender acesso</Confirm>}
+              </form>
+            )}
+          </>
+        }
+      />
+      <Tabs
+        current={tab}
+        items={[
+          ['geral', 'Visão geral', base],
+          ['contatos', `Contatos e acessos (${(access ?? []).length})`, base + '?tab=contatos'],
+          ['entregas', 'Entregas', base + '?tab=entregas'],
+          ['mensagens', `Mensagens (${(threads ?? []).length})`, base + '?tab=mensagens'],
+          ['historico', 'Histórico', base + '?tab=historico'],
+        ]}
+      />
+
+      {tab === 'geral' && (
+        <>
+          <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
+            <form action={updateCompany} className="card pad" style={{ flex: '2 1 420px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <input type="hidden" name="pid" value={id} /><input type="hidden" name="company_id" value={co.id} />
+              <h2 style={{ fontSize: 17 }}>Empresa</h2>
+              <div className="grid2">
+                <div className="f"><label>CNPJ</label><input className="in-t" value={co.cnpj} disabled /></div>
+                <div className="f"><label htmlFor="rs">Razão social</label><input id="rs" name="razao_social" className="in-t" defaultValue={co.razao_social} disabled={!ok} /></div>
+                <div className="f"><label htmlFor="nf">Nome fantasia</label><input id="nf" name="nome_fantasia" className="in-t" defaultValue={co.nome_fantasia} disabled={!ok} /></div>
+                <div className="f"><label htmlFor="en">Endereço</label><input id="en" name="endereco" className="in-t" defaultValue={co.endereco} disabled={!ok} /></div>
+              </div>
+              {ok && <div className="row"><Submit className="btn sm">Salvar empresa</Submit></div>}
+            </form>
+            <form action={updateParticipation} className="card pad" style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <input type="hidden" name="pid" value={id} />
+              <h2 style={{ fontSize: 17 }}>Participação</h2>
+              <div className="f"><label htmlFor="cota">Cota</label>
+                <select id="cota" name="quota_id" className="in-t" defaultValue={p.quota_id} disabled={!ok}>{(quotas ?? []).map((q) => <option key={q.id} value={q.id}>{q.nome}</option>)}</select>
+              </div>
+              <div className="f"><label htmlFor="valor">Valor negociado (R$)</label><input id="valor" name="valor" className="in-t" defaultValue={p.valor ?? ''} placeholder="Não informado" disabled={!ok} /></div>
+              <div><div className="row sm" style={{ justifyContent: 'space-between', marginBottom: 6 }}><span className="mut">Conclusão das entregas</span></div><Bar pct={concl(ds)} /></div>
+              {ok && <div className="row"><Submit className="btn sm">Salvar participação</Submit></div>}
+            </form>
+          </div>
+          <section className="card">
+            <div className="pad"><h2 style={{ fontSize: 17 }}>Outras participações desta empresa</h2><p className="sm mut" style={{ margin: '2px 0 0' }}>A empresa é um cadastro único; cada edição tem cota, valor e entregas próprios.</p></div>
+            {(others ?? []).length ? (
+              <div className="scroll"><table className="t"><thead><tr><th>Edição</th><th>Cota</th><th>Valor</th><th>Acesso</th></tr></thead>
+                <tbody>{(others ?? []).map((o: Row) => <tr key={o.id}><td><Link href={`/gestao/patrocinadores/${o.id}`}>{o.event.nome} {o.event.edicao}</Link></td><td>{o.quota.nome}</td><td>{o.valor ? brl(o.valor) : '—'}</td><td><Chip t={ACESSO[o.acesso]} /></td></tr>)}</tbody></table></div>
+            ) : <p className="pad sm mut" style={{ margin: 0, borderTop: '1px solid var(--line2)' }}>Primeira participação da empresa.</p>}
+          </section>
+          {ok && (
+            <section className="card pad row" style={{ justifyContent: 'space-between' }}>
+              <div><h2 style={{ fontSize: 17 }}>Encerrar participação</h2><p className="sm mut" style={{ margin: '2px 0 0' }}>O acesso é encerrado. O histórico continua disponível.</p></div>
+              <form action={setAcesso}><input type="hidden" name="pid" value={id} /><input type="hidden" name="acesso" value="encerrado" /><Confirm label="Confirmar encerramento">Encerrar</Confirm></form>
+            </section>
+          )}
+        </>
+      )}
+
+      {tab === 'contatos' && (
+        <>
+          <section className="card">
+            <div className="pad"><h2 style={{ fontSize: 17 }}>Contatos responsáveis</h2><p className="sm mut" style={{ margin: '2px 0 0' }}>Todos os contatos ativos veem as entregas e as mensagens desta participação.</p></div>
+            {(access ?? []).length ? (
+              <div className="scroll">
+                <table className="t">
+                  <thead><tr><th style={{ width: '30%' }}>Contato</th><th>Cargo</th><th>Acesso</th><th>Ações</th></tr></thead>
+                  <tbody>
+                    {(access ?? []).map((a: Row) => {
+                      const k = a.contact
+                      return (
+                        <tr key={k.id}>
+                          <td><div style={{ fontWeight: 500 }}>{k.nome}</div><div className="sm soft">{k.email}</div></td>
+                          <td>{k.cargo || '—'}</td>
+                          <td>{a.ativo ? <Chip t={CONVITE[a.convite]} /> : <span className="chip er">Acesso revogado</span>}{a.enviado_em && a.convite !== 'ativado' && <div className="sm soft" style={{ marginTop: 4 }}>em {dtHora(a.enviado_em)}</div>}</td>
+                          <td>
+                            {ok && (
+                              <div className="row" style={{ gap: 6 }}>
+                                {a.ativo && a.convite !== 'ativado' && <ActForm pid={id} cid={k.id} op="reenviar" label={a.convite === 'pendente' ? 'Enviar convite' : 'Reenviar convite'} icon="send" />}
+                                {a.ativo && ['enviado', 'senha_provisoria'].includes(a.convite) && <ActForm pid={id} cid={k.id} op="invalidar" label="Invalidar" confirm />}
+                                {a.ativo && <Link className="btn sm" href={`${base}?tab=contatos&senha=${k.id}`}>Senha provisória</Link>}
+                                {a.ativo ? <ActForm pid={id} cid={k.id} op="revogar" label="Revogar acesso" confirm /> : <ActForm pid={id} cid={k.id} op="restaurar" label="Restaurar acesso" />}
+                              </div>
+                            )}
+                            {senha === k.id && ok && (
+                              <form action={contactAction} className="row" style={{ marginTop: 8, alignItems: 'flex-end' }}>
+                                <input type="hidden" name="pid" value={id} /><input type="hidden" name="contact_id" value={k.id} /><input type="hidden" name="op" value="senha" />
+                                <input name="senha" className="in-t" style={{ width: 220, height: 36 }} placeholder="Nova senha provisória" minLength={8} required autoComplete="off" aria-label="Nova senha provisória" />
+                                <Submit className="btn sm pri">Definir</Submit>
+                              </form>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : <Empty icon="users" title="Nenhum contato" text="Adicione pelo menos um responsável para liberar o acesso." />}
+          </section>
+          {ok && (
+            <form action={addContact} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <input type="hidden" name="pid" value={id} />
+              <h2 style={{ fontSize: 17 }}>Adicionar contato</h2>
+              <div className="grid2">
+                <div className="f"><label htmlFor="cn">Nome</label><input id="cn" name="nome" className="in-t" required /></div>
+                <div className="f"><label htmlFor="ce">E-mail</label><input id="ce" name="email" type="email" className="in-t" required /></div>
+                <div className="f"><label htmlFor="cc">Cargo</label><input id="cc" name="cargo" className="in-t" /></div>
+              </div>
+              <AccessModeFields />
+              <div className="row"><Submit>Adicionar contato</Submit></div>
+            </form>
+          )}
+          <p className="sm soft" style={{ margin: 0 }}>Senhas ficam só no Supabase Auth. O CAEX não armazena senhas.</p>
+        </>
+      )}
+
+      {tab === 'entregas' && (
+        <section className="card">
+          <div className="scroll">
+            <table className="t">
+              <thead><tr><th style={{ width: '34%' }}>Item</th><th>Prazo</th><th>Situação</th><th>Última versão</th><th /></tr></thead>
+              <tbody>
+                {ds.map((d) => {
+                  const lv = d.versions?.sort((a: Row, b: Row) => b.n - a.n)[0]
+                  return (
+                    <tr key={d.id}>
+                      <td style={{ fontWeight: 500 }}>{itemNome(d.item, pecas ?? [])}</td>
+                      <td className="sm">{dt(prazoDe(d.item, ev))}</td>
+                      <td><Chip t={d.item === 'brandbook' && d.tem_brandbook === null && d.status === 'pendente' ? ['Não informado', 'mu'] : ENTREGA[d.status]} /></td>
+                      <td className="sm">{lv ? `v${lv.n} · ${dtHora(lv.created_at)}` : '—'}</td>
+                      <td>{lv && <Link className={`btn sm ${d.status === 'analise' ? 'pri' : ''}`} href={`/gestao/entregas/${d.id}`}>{d.status === 'analise' ? 'Analisar' : 'Ver'}</Link>}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {tab === 'mensagens' && (
+        <section className="card" style={{ padding: 8 }}>
+          {(threads ?? []).length ? (
+            (threads ?? []).map((t: Row) => (
+              <Link key={t.id} className="mitem" href={`/gestao/comunicacao?t=${t.id}`}>
+                <span className="row" style={{ width: '100%', flexWrap: 'nowrap' }}><b style={{ flex: 1, fontWeight: t.lida_gestao ? 500 : 700 }}>{t.assunto}</b>{!t.lida_gestao && <span className="dot" />}<span className="sm soft">{dtHora(t.updated_at)}</span></span>
+                <span className="sm soft">{t.categoria}</span>
+                <Chip t={THREAD[t.status]} />
+              </Link>
+            ))
+          ) : <Empty icon="mail" title="Nenhuma conversa" text="Use Comunicação para enviar uma mensagem a esta empresa." />}
+        </section>
+      )}
+
+      {tab === 'historico' && (
+        <section className="card">
+          {(logs ?? []).length ? (
+            <div className="scroll"><table className="t"><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th></tr></thead>
+              <tbody>{(logs ?? []).map((l: Row) => <tr key={l.id}><td className="sm" style={{ whiteSpace: 'nowrap' }}>{dtHora(l.at)}</td><td>{l.user_nome}</td><td>{l.acao}</td></tr>)}</tbody></table></div>
+          ) : <p className="pad mut" style={{ margin: 0 }}>Nenhum registro ainda.</p>}
+        </section>
+      )}
+    </>
+  )
+}
+
+function ActForm({ pid, cid, op, label, icon, confirm }: { pid: string; cid: string; op: string; label: string; icon?: string; confirm?: boolean }) {
+  return (
+    <form action={contactAction}>
+      <input type="hidden" name="pid" value={pid} />
+      <input type="hidden" name="contact_id" value={cid} />
+      <input type="hidden" name="op" value={op} />
+      {confirm ? <Confirm label={`Confirmar: ${label.toLowerCase()}`}>{label}</Confirm> : <Submit className="btn sm" pending="Enviando…">{icon && <Icon n={icon} s={14} />}{label}</Submit>}
+    </form>
+  )
+}
