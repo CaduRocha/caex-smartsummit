@@ -2,11 +2,11 @@ import Link from 'next/link'
 import { gestaoCtx } from '@/lib/ctx'
 import { can, MODULOS, ACOES, permsDe } from '@/lib/perms'
 import { PageHead, NoPerm, Tabs } from '@/components/ui'
-import { Submit, AccessModeFields } from '@/components/client'
+import { Submit, Confirm, AccessModeFields } from '@/components/client'
 import { Icon } from '@/components/Icon'
 import { PERFIS, EVENT_STATUS } from '@/lib/labels'
 import { dtHora, ini, type Row } from '@/lib/format'
-import { createAdmin, updateAdmin, resetAdminAccess } from '../actions'
+import { createAdmin, updateAdmin, resetAdminAccess, deleteAdmin } from '../actions'
 
 export default async function Usuarios({ searchParams }: { searchParams: Promise<{ tab?: string; novo?: string; edit?: string }> }) {
   const { tab = 'usuarios', novo, edit } = await searchParams
@@ -69,6 +69,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           <div className="row">
             <form action={resetAdminAccess}><input type="hidden" name="user_id" value={editing.user_id} /><input type="hidden" name="modo" value="convite" /><Submit className="btn sm"><Icon n="send" s={14} />Enviar link para definir senha</Submit></form>
             <form action={resetAdminAccess} className="row"><input type="hidden" name="user_id" value={editing.user_id} /><input type="hidden" name="modo" value="senha" /><input name="senha" className="in-t" style={{ width: 220, height: 36 }} placeholder="Nova senha provisória" minLength={8} required aria-label="Nova senha provisória" autoComplete="off" /><Submit className="btn sm">Definir senha provisória</Submit></form>
+            {editing.user_id !== c.user.id && <form action={deleteAdmin}><input type="hidden" name="user_id" value={editing.user_id} /><Confirm label="Confirmar: excluir usuário"><Icon n="x" s={14} />Excluir usuário</Confirm></form>}
           </div>
         </section>
       )}

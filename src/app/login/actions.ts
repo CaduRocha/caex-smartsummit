@@ -19,7 +19,7 @@ export async function esqueci(fd: FormData) {
   if (email) {
     const supabase = await sb()
     await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/definir-senha`,
+      redirectTo: `${(process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '')}/auth/callback?next=/definir-senha`,
     })
   }
   // Mesma resposta exista ou não a conta

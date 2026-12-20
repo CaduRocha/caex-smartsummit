@@ -5,7 +5,7 @@ import { esc } from './format'
 export async function sendEmail(to: string[], subject: string, paragraphs: string[], cta?: { label: string; path: string }) {
   const list = [...new Set(to.filter(Boolean))]
   if (!list.length) return
-  const site = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  const site = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '')
   const F = "'Lexend Exa',Arial,Helvetica,sans-serif"
   const corpo = paragraphs.map((p) => `<p style="margin:0 0 16px 0;font-weight:300;font-size:15px;line-height:25px;color:#000049;">${esc(p)}</p>`).join('')
   const botao = cta

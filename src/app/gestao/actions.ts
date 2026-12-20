@@ -408,3 +408,25 @@ export async function resetAdminAccess(fd: FormData) {
   await audit(me(c), str(fd, 'modo') === 'senha' ? 'Definiu senha provisória' : 'Reenviou convite', u.email, null)
   redirect(okUrl(back, str(fd, 'modo') === 'senha' ? 'Senha provisória definida' : 'Link de acesso enviado'))
 }
+
+export async function deleteAdmin(fd: FormData) {
+  const uid = str(fd, 'user_id')
+  const back = `/gestao/usuarios?edit=${uid}`
+  const c = await ctx('usuarios', 'admin', back)
+  if (uid === c.user.id) redirect(erroUrl(back, 'Você não pode excluir o próprio usuário'))
+  const a = sbAdmin()
+  const { data: u } = await a.from('admin_users').select('nome, email').eq('user_id', uid).single()
+  if (!u) redirect(erroUrl('/gestao/usuarios', 'Usuário não encontrado'))
+  // Se a pessoa também é contato de patrocinador, mantém a conta de login e remove só o acesso à Gestão
+  const { data: contato } = await a.from('contacts').select('id').eq('user_id', uid).limit(1)
+  if (contato?.length) {
+    const { error } = await a.from('admin_users').delete().eq('user_id', uid)
+    if (error) fail(back, error)
+  } else {
+    const { error } = await a.auth.admin.deleteUser(uid)
+    if (error) fail(back, error)
+    await a.from('admin_users').delete().eq('user_id', uid)
+  }
+  await audit(me(c), 'Excluiu usuário da Gestão', `${u.nome} (${u.email})`, null)
+  redirect(okUrl('/gestao/usuarios', 'Usuário excluído'))
+}

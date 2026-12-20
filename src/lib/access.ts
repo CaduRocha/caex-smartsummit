@@ -2,7 +2,7 @@ import 'server-only'
 import { sbAdmin } from './supabase/admin'
 import { sendEmail } from './email'
 
-const redirectTo = () => `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/definir-senha`
+const redirectTo = () => `${(process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '')}/auth/callback?next=/definir-senha`
 
 async function findUserId(email: string) {
   const { data, error } = await sbAdmin().auth.admin.generateLink({ type: 'magiclink', email })
