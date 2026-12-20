@@ -20,7 +20,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="row hide-m" style={{ justifyContent: 'space-between', fontSize: 13, color: '#8494B8', position: 'relative' }}>
           <span>Smart Summit · ExpoRio Cidade Nova</span>
-          <span>InvestSmart</span>
         </div>
       </section>
       <section className="auth-r">

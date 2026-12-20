@@ -21,7 +21,7 @@ export async function sendEmail(to: string[], subject: string, paragraphs: strin
 <h1 style="margin:0 0 20px 0;font-family:${F};font-weight:600;font-size:21px;line-height:30px;color:#4E008E;">${esc(subject)}</h1>
 ${corpo}${botao}
 </td></tr>
-<tr><td style="background:#000049;padding:22px 36px;font-family:${F};font-weight:300;font-size:12px;line-height:19px;color:#FFFFFF;">Smart Summit 2027 &middot; 4 e 5 de março &middot; ExpoRio, Cidade Nova<br><span style="color:#40C1AC;">Uma realização InvestSmart</span></td></tr>
+<tr><td style="background:#000049;padding:22px 36px;font-family:${F};font-weight:300;font-size:12px;line-height:19px;color:#FFFFFF;">Smart Summit 2027 &middot; 4 e 5 de março &middot; ExpoRio, Cidade Nova</td></tr>
 </table>
 <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:16px;color:#6B6B8A;">Mensagem automática do CAEX. Não responda este e-mail.</p>
 </td></tr></table></body></html>`
