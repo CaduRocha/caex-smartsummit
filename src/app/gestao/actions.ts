@@ -267,6 +267,29 @@ export async function addContact(fd: FormData) {
   redirect(okUrl(back, msg))
 }
 
+export async function updateContact(fd: FormData) {
+  const pid = str(fd, 'pid'), cid = str(fd, 'contact_id')
+  const back = `/gestao/patrocinadores/${pid}?tab=contatos&edit=${cid}`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const nome = str(fd, 'nome'), email = str(fd, 'email').toLowerCase(), cargo = str(fd, 'cargo')
+  if (!nome || !/^\S+@\S+\.\S+$/.test(email)) redirect(erroUrl(back, 'Informe nome e e-mail válidos'))
+  const { data: k } = await c.supabase.from('contacts').select('*').eq('id', cid).single()
+  if (!k) redirect(erroUrl(`/gestao/patrocinadores/${pid}?tab=contatos`, 'Contato não encontrado'))
+  if (email !== k.email.toLowerCase()) {
+    const { data: dup } = await sbAdmin().from('contacts').select('id').ilike('email', email).neq('id', cid).limit(1)
+    if (dup?.length) redirect(erroUrl(back, 'Este e-mail já pertence a outro contato'))
+    if (k.user_id) {
+      const { error } = await sbAdmin().auth.admin.updateUserById(k.user_id, { email, email_confirm: true })
+      if (error) fail(back, error)
+    }
+  }
+  const { error } = await c.supabase.from('contacts').update({ nome, email, cargo }).eq('id', cid)
+  if (error) fail(back, error)
+  const { data: p } = await c.supabase.from('participations').select('event_id').eq('id', pid).single()
+  await audit(me(c), 'Editou contato', `${nome} (${email})`, p?.event_id ?? null)
+  redirect(okUrl(`/gestao/patrocinadores/${pid}?tab=contatos`, 'Contato atualizado' + (email !== k.email.toLowerCase() ? '. Use "Reenviar convite" para mandar o link ao novo e-mail' : '')))
+}
+
 /** Ações sobre o acesso de um contato: reenviar, senha, invalidar, revogar, restaurar */
 export async function contactAction(fd: FormData) {
   const pid = str(fd, 'pid'), cid = str(fd, 'contact_id'), op = str(fd, 'op')
@@ -278,6 +301,13 @@ export async function contactAction(fd: FormData) {
   try {
     if (op === 'reenviar' || op === 'senha') {
       msg = await linkContactAccess(c, cid, pid, k.email, k.nome, op === 'senha' ? 'senha' : 'convite', String(fd.get('senha') ?? ''))
+    } else if (op === 'redefinir') {
+      // Contato que já ativou a conta: envia só um link para definir nova senha, sem mexer no estado do convite
+      await ensureAuthUser(k.email, k.nome, 'convite')
+      msg = 'Link para definir nova senha enviado'
+    } else if (op === 'remover') {
+      await c.supabase.from('contact_access').delete().eq('contact_id', cid).eq('participation_id', pid)
+      msg = 'Contato removido da participação'
     } else if (op === 'invalidar') {
       await c.supabase.from('contact_access').update({ convite: 'invalidado' }).eq('contact_id', cid).eq('participation_id', pid)
       msg = 'Convite invalidado'

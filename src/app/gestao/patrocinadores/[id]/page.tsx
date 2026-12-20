@@ -8,11 +8,11 @@ import { Icon } from '@/components/Icon'
 import { ACESSO, CONVITE, ENTREGA, THREAD, itemNome } from '@/lib/labels'
 import { brl, dt, dtHora, type Row } from '@/lib/format'
 import { concl, prazoDe, ordemItem } from '@/lib/entregas'
-import { updateCompany, updateParticipation, setAcesso, addContact, contactAction } from '../../actions'
+import { updateCompany, updateParticipation, setAcesso, addContact, contactAction, updateContact } from '../../actions'
 
-export default async function Patrocinador({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; senha?: string }> }) {
+export default async function Patrocinador({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; senha?: string; edit?: string }> }) {
   const { id } = await params
-  const { tab = 'geral', senha } = await searchParams
+  const { tab = 'geral', senha, edit } = await searchParams
   const c = await gestaoCtx()
   if (!can(c.admin, 'patrocinadores')) return <NoPerm />
   const { data: p } = await c.supabase.from('participations').select('*, company:companies(*), event:events(*), quota:quotas(*)').eq('id', id).maybeSingle()
@@ -122,9 +122,12 @@ export default async function Patrocinador({ params, searchParams }: { params: P
                           <td>
                             {ok && (
                               <div className="row" style={{ gap: 6 }}>
+                                <Link className="btn sm" href={`${base}?tab=contatos&edit=${k.id}`}><Icon n="edit" s={14} />Editar</Link>
+                                {a.ativo && a.convite === 'ativado' && <ActForm pid={id} cid={k.id} op="redefinir" label="Enviar link de nova senha" icon="send" />}
                                 {a.ativo && a.convite !== 'ativado' && <ActForm pid={id} cid={k.id} op="reenviar" label={a.convite === 'pendente' ? 'Enviar convite' : 'Reenviar convite'} icon="send" />}
                                 {a.ativo && ['enviado', 'senha_provisoria'].includes(a.convite) && <ActForm pid={id} cid={k.id} op="invalidar" label="Invalidar" confirm />}
                                 {a.ativo && <Link className="btn sm" href={`${base}?tab=contatos&senha=${k.id}`}>Senha provisória</Link>}
+                                <ActForm pid={id} cid={k.id} op="remover" label="Remover" confirm />
                                 {a.ativo ? <ActForm pid={id} cid={k.id} op="revogar" label="Revogar acesso" confirm /> : <ActForm pid={id} cid={k.id} op="restaurar" label="Restaurar acesso" />}
                               </div>
                             )}
@@ -144,6 +147,21 @@ export default async function Patrocinador({ params, searchParams }: { params: P
               </div>
             ) : <Empty icon="users" title="Nenhum contato" text="Adicione pelo menos um responsável para liberar o acesso." />}
           </section>
+          {ok && edit && (access ?? []).some((a: Row) => a.contact.id === edit) && (() => {
+            const k = (access ?? []).find((a: Row) => a.contact.id === edit)!.contact as Row
+            return (
+              <form action={updateContact} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <input type="hidden" name="pid" value={id} /><input type="hidden" name="contact_id" value={k.id} />
+                <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 17 }}>Editar contato</h2><Link className="btn sm ghost" href={`${base}?tab=contatos`}>Cancelar</Link></div>
+                <div className="grid2">
+                  <div className="f"><label htmlFor="un">Nome</label><input id="un" name="nome" className="in-t" defaultValue={k.nome} required /></div>
+                  <div className="f"><label htmlFor="ue">E-mail</label><input id="ue" name="email" type="email" className="in-t" defaultValue={k.email} required /></div>
+                  <div className="f"><label htmlFor="uc">Cargo</label><input id="uc" name="cargo" className="in-t" defaultValue={k.cargo} /></div>
+                </div>
+                <div className="row"><Submit>Salvar contato</Submit></div>
+              </form>
+            )
+          })()}
           {ok && (
             <form action={addContact} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <input type="hidden" name="pid" value={id} />
