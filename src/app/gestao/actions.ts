@@ -164,7 +164,11 @@ async function linkContactAccess(
 }
 
 export async function createSponsor(fd: FormData) {
-  const back = '/gestao/patrocinadores/novo'
+  // Em caso de erro, volta ao formulário com o que foi digitado (menos a senha)
+  const CAMPOS = ['cnpj', 'razao_social', 'nome_fantasia', 'endereco', 'quota_id', 'valor', 'nome', 'email', 'cargo', 'modo']
+  const q = new URLSearchParams()
+  CAMPOS.forEach((k) => { const v = str(fd, k); if (v) q.set(k, v) })
+  const back = '/gestao/patrocinadores/novo?' + q.toString()
   const c = await ctx('patrocinadores', 'criar', back)
   if (!c.event) redirect(erroUrl(back, 'Cadastre uma edição primeiro'))
   const cnpj = maskCnpj(str(fd, 'cnpj'))
@@ -186,7 +190,13 @@ export async function createSponsor(fd: FormData) {
     .insert({ event_id: c.event.id, company_id: company.id, quota_id: str(fd, 'quota_id'), valor: parseValor(fd.get('valor')) })
     .select()
     .single()
-  if (pe) fail(back, /duplicate/.test(pe.message) ? 'Esta empresa já participa desta edição' : pe)
+  if (pe) {
+    if (/duplicate/.test(pe.message)) {
+      const { data: ja } = await c.supabase.from('participations').select('id').eq('event_id', c.event.id).eq('company_id', company.id).maybeSingle()
+      if (ja) redirect(erroUrl(`/gestao/patrocinadores/${ja.id}?tab=contatos`, 'Esta empresa já participa desta edição. Você foi levado ao cadastro dela: use "Editar" no contato para corrigir os dados ou reenviar o convite.'))
+    }
+    fail(back, pe)
+  }
 
   // Contato
   let { data: contact } = await c.supabase.from('contacts').select('*').eq('email', email).maybeSingle()

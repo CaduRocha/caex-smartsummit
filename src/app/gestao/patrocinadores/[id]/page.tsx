@@ -62,6 +62,13 @@ export default async function Patrocinador({ params, searchParams }: { params: P
         ]}
       />
 
+      {!ok && (
+        <div className="card pad sm" style={{ borderColor: 'var(--wa)', background: 'var(--wab)', color: 'var(--wa)' }}>
+          {ev.status !== 'ativa'
+            ? `A edição ${ev.nome} ${ev.edicao} está ${ev.status}. Edições e convites ficam bloqueados fora de uma edição ativa.`
+            : 'Seu perfil não tem permissão para editar patrocinadores.'}
+        </div>
+      )}
       {tab === 'geral' && (
         <>
           <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
