@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { gestaoCtx } from '@/lib/ctx'
+import { gestaoCtx, contagensGestao } from '@/lib/ctx'
 import { can } from '@/lib/perms'
 import { EVENT_STATUS, PERFIS } from '@/lib/labels'
 import { dt, ini } from '@/lib/format'
@@ -9,27 +9,27 @@ import { GestaoNav, type NavItem } from '@/components/gestao/Nav'
 
 export const dynamic = 'force-dynamic'
 
+/** Menu e sino: aparecem na hora e os números chegam depois, sem segurar a página */
+async function MenuComSelos({ items, eventId }: { items: NavItem[]; eventId: string }) {
+  const { unread, analise } = await contagensGestao(eventId)
+  return <GestaoNav items={items.map((i) => (i.href === '/gestao/entregas' ? { ...i, badge: analise } : i.href === '/gestao/comunicacao' ? { ...i, badge: unread } : i))} />
+}
+async function Sino({ eventId }: { eventId: string }) {
+  const { unread } = await contagensGestao(eventId)
+  return unread ? <span className="bdg pin">{unread}</span> : null
+}
+
 export default async function GestaoLayout({ children }: { children: React.ReactNode }) {
   const c = await gestaoCtx()
   const ev = c.event
-  let unread = 0
-  let analise = 0
-  if (ev) {
-    const [{ count: u }, { count: a }] = await Promise.all([
-      c.supabase.from('threads').select('id, participations!inner(event_id)', { count: 'exact', head: true }).eq('participations.event_id', ev.id).eq('lida_gestao', false),
-      c.supabase.from('deliveries').select('id, participations!inner(event_id)', { count: 'exact', head: true }).eq('participations.event_id', ev.id).eq('status', 'analise'),
-    ])
-    unread = u ?? 0
-    analise = a ?? 0
-  }
   const A = c.admin
   const items: NavItem[] = [
     can(A, 'dashboard') && { href: '/gestao', label: 'Dashboard', icon: 'grid' },
     can(A, 'eventos') && { href: '/gestao/eventos', label: 'Eventos', icon: 'cal' },
     can(A, 'patrocinadores') && { href: '/gestao/patrocinadores', label: 'Patrocinadores', icon: 'bld', group: 'PATROCÍNIO' },
     can(A, 'eventos') && { href: '/gestao/documentos', label: 'Documentos importantes', icon: 'file', group: 'PATROCÍNIO' },
-    can(A, 'entregas') && { href: '/gestao/entregas', label: 'Entregas e obrigações', icon: 'chk', badge: analise, group: 'PATROCÍNIO' },
-    can(A, 'comunicacao') && { href: '/gestao/comunicacao', label: 'Comunicação', icon: 'bell', badge: unread, group: 'PATROCÍNIO' },
+    can(A, 'entregas') && { href: '/gestao/entregas', label: 'Entregas e obrigações', icon: 'chk', group: 'PATROCÍNIO' },
+    can(A, 'comunicacao') && { href: '/gestao/comunicacao', label: 'Comunicação', icon: 'bell', group: 'PATROCÍNIO' },
     can(A, 'usuarios') && { href: '/gestao/usuarios', label: 'Usuários e permissões', icon: 'users', group: 'ADMINISTRAÇÃO' },
     can(A, 'configuracoes') && { href: '/gestao/auditoria', label: 'Auditoria', icon: 'list', group: 'ADMINISTRAÇÃO' },
   ].filter(Boolean) as NavItem[]
@@ -53,7 +53,9 @@ export default async function GestaoLayout({ children }: { children: React.React
             <Icon n="lt" s={16} w={2} />
           </NavToggle>
         </div>
-        <GestaoNav items={items} />
+        <Suspense fallback={<GestaoNav items={items} />}>
+          {ev ? <MenuComSelos items={items} eventId={ev.id} /> : <GestaoNav items={items} />}
+        </Suspense>
         <div className="row" style={{ marginTop: 'auto', padding: '12px 8px 0', borderTop: '1px solid rgba(255,255,255,.08)', flexWrap: 'nowrap', gap: 10 }}>
           <div style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', background: '#40C1AC', color: '#000049', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{ini(A.nome)}</div>
           <div className="lbl-n" style={{ flex: 1 }}>
@@ -79,7 +81,7 @@ export default async function GestaoLayout({ children }: { children: React.React
             {can(A, 'comunicacao') && (
               <a className="btn ic" style={{ position: 'relative' }} href="/gestao/comunicacao" aria-label="Mensagens dos patrocinadores">
                 <Icon n="bell" />
-                {!!unread && <span className="bdg pin">{unread}</span>}
+                {ev && <Suspense><Sino eventId={ev.id} /></Suspense>}
               </a>
             )}
             <a className="btn sm" href="/sair"><Icon n="out" s={16} /><span className="hide-m">Sair</span></a>

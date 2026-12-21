@@ -7,7 +7,7 @@ import { audit } from '@/lib/audit'
 import { ensureAuthUser } from '@/lib/access'
 import { sbAdmin } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email'
-import { enviarWhatsapp, telefoneValido } from '@/lib/whatsapp'
+import { telefoneValido } from '@/lib/whatsapp'
 import { avisarPatrocinador, emailBloqueado } from '@/lib/notify'
 import { str, parseValor, maskCnpj, okUrl, erroUrl, dt } from '@/lib/format'
 import { itemNome } from '@/lib/labels'
@@ -297,25 +297,6 @@ export async function setAcesso(fd: FormData) {
   const txt = { ativo: 'Reativou o acesso', suspenso: 'Suspendeu o acesso', encerrado: 'Encerrou a participação' }[acesso] ?? 'Alterou o acesso'
   await audit(me(c), txt, p.company.nome_fantasia, p.event_id)
   redirect(okUrl(back, txt))
-}
-
-/** Envia uma mensagem de WhatsApp (API não oficial) a um contato do patrocinador. Exige telefone cadastrado. */
-export async function enviarWhatsappContato(fd: FormData) {
-  const pid = str(fd, 'pid'), cid = str(fd, 'contact_id'), texto = str(fd, 'texto')
-  const back = `/gestao/patrocinadores/${pid}?tab=contatos&wa=${cid}`
-  const c = await ctx('patrocinadores', 'editar', back)
-  if (!texto) redirect(erroUrl(back, 'Escreva a mensagem'))
-  if (texto.length > 1500) redirect(erroUrl(back, 'Mensagem longa demais (máximo 1500 caracteres)'))
-  const { data: k } = await c.supabase.from('contacts').select('nome, telefone').eq('id', cid).single()
-  const { data: p } = await c.supabase.from('participations').select('event_id').eq('id', pid).single()
-  if (!k || !telefoneValido(k.telefone)) redirect(erroUrl(`/gestao/patrocinadores/${pid}?tab=contatos&edit=${cid}`, 'Cadastre o telefone do contato (com DDD) para enviar WhatsApp'))
-  try {
-    await enviarWhatsapp(k!.telefone, texto)
-  } catch (e) {
-    fail(back, e)
-  }
-  await audit(me(c), 'Enviou WhatsApp', `${k!.nome}: ${texto.slice(0, 120)}`, p?.event_id ?? null)
-  redirect(okUrl(`/gestao/patrocinadores/${pid}?tab=contatos`, 'Mensagem enviada por WhatsApp para ' + k!.nome))
 }
 
 /** Prévia do e-mail de convite enviada só para o e-mail de quem está logado na Gestão. Não usa link real nem dá acesso a ninguém. */

@@ -7,13 +7,14 @@ import { Submit, Confirm, AccessModeFields } from '@/components/client'
 import { Icon } from '@/components/Icon'
 import { ACESSO, CONVITE, ENTREGA, THREAD, itemNome } from '@/lib/labels'
 import { brl, dt, dtHora, type Row } from '@/lib/format'
+import { linkWhatsapp, telefoneValido } from '@/lib/whatsapp'
 import { Uploader } from '@/components/Uploader'
 import { concl, prazoDe, ordemItem, evDe, formatosDe } from '@/lib/entregas'
-import { updateCompany, updateParticipation, setAcesso, addContact, contactAction, updateContact, setPrazosPatrocinador, setEmailComunicacao, enviarWhatsappContato, enviarEmailTeste } from '../../actions'
+import { updateCompany, updateParticipation, setAcesso, addContact, contactAction, updateContact, setPrazosPatrocinador, setEmailComunicacao, enviarEmailTeste } from '../../actions'
 
-export default async function Patrocinador({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; senha?: string; edit?: string; wa?: string }> }) {
+export default async function Patrocinador({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; senha?: string; edit?: string }> }) {
   const { id } = await params
-  const { tab = 'geral', senha, edit, wa } = await searchParams
+  const { tab = 'geral', senha, edit } = await searchParams
   const c = await gestaoCtx()
   if (!can(c.admin, 'patrocinadores')) return <NoPerm />
   const { data: p } = await c.supabase.from('participations').select('*, company:companies(*), event:events(*), quota:quotas(*)').eq('id', id).maybeSingle()
@@ -21,14 +22,18 @@ export default async function Patrocinador({ params, searchParams }: { params: P
   const ev = p.event as Row
   const co = p.company as Row
   const ok = ev.status === 'ativa' && can(c.admin, 'patrocinadores', 'editar')
-  const [{ data: access }, { data: dels }, { data: pecas }, { data: threads }, { data: others }, { data: quotas }, { data: logs }] = await Promise.all([
-    c.supabase.from('contact_access').select('*, contact:contacts(*)').eq('participation_id', id),
-    c.supabase.from('deliveries').select('*, versions:delivery_versions(*)').eq('participation_id', id),
-    c.supabase.from('quota_pieces').select('*').eq('quota_id', p.quota_id),
-    c.supabase.from('threads').select('*').eq('participation_id', id).order('updated_at', { ascending: false }),
-    c.supabase.from('participations').select('*, event:events(nome, edicao), quota:quotas(nome)').eq('company_id', co.id).neq('id', id),
-    c.supabase.from('quotas').select('id, nome').eq('event_id', ev.id).order('ordem'),
-    c.supabase.from('audit_log').select('*').eq('alvo', co.nome_fantasia).order('at', { ascending: false }).limit(50),
+  // Cada aba busca só o que mostra; os números das abas vêm de contagens leves
+  const skip = Promise.resolve({ data: null as Row[] | null })
+  const [{ data: access }, { data: dels }, { data: pecas }, { data: threads }, { data: others }, { data: quotas }, { data: logs }, { count: nAccess }, { count: nThreads }] = await Promise.all([
+    tab === 'contatos' ? c.supabase.from('contact_access').select('*, contact:contacts(*)').eq('participation_id', id) : skip,
+    tab === 'geral' || tab === 'entregas' ? c.supabase.from('deliveries').select(tab === 'entregas' ? '*, versions:delivery_versions(*)' : '*').eq('participation_id', id) : skip,
+    tab === 'entregas' ? c.supabase.from('quota_pieces').select('*').eq('quota_id', p.quota_id) : skip,
+    tab === 'mensagens' ? c.supabase.from('threads').select('*').eq('participation_id', id).order('updated_at', { ascending: false }) : skip,
+    tab === 'geral' ? c.supabase.from('participations').select('*, event:events(nome, edicao), quota:quotas(nome)').eq('company_id', co.id).neq('id', id) : skip,
+    tab === 'geral' ? c.supabase.from('quotas').select('id, nome').eq('event_id', ev.id).order('ordem') : skip,
+    tab === 'historico' ? c.supabase.from('audit_log').select('*').eq('alvo', co.nome_fantasia).order('at', { ascending: false }).limit(50) : skip,
+    c.supabase.from('contact_access').select('contact_id', { count: 'exact', head: true }).eq('participation_id', id),
+    c.supabase.from('threads').select('id', { count: 'exact', head: true }).eq('participation_id', id),
   ])
   const ds = ((dels ?? []) as Row[]).sort((a, b) => ordemItem(a.item) - ordemItem(b.item))
   const base = `/gestao/patrocinadores/${id}`
@@ -56,9 +61,9 @@ export default async function Patrocinador({ params, searchParams }: { params: P
         current={tab}
         items={[
           ['geral', 'Visão geral', base],
-          ['contatos', `Contatos e acessos (${(access ?? []).length})`, base + '?tab=contatos'],
+          ['contatos', `Contatos e acessos (${nAccess ?? 0})`, base + '?tab=contatos'],
           ['entregas', 'Entregas', base + '?tab=entregas'],
-          ['mensagens', `Mensagens (${(threads ?? []).length})`, base + '?tab=mensagens'],
+          ['mensagens', `Mensagens (${nThreads ?? 0})`, base + '?tab=mensagens'],
           ['historico', 'Histórico', base + '?tab=historico'],
         ]}
       />
@@ -170,7 +175,7 @@ export default async function Patrocinador({ params, searchParams }: { params: P
                             {ok && (
                               <div className="row" style={{ gap: 6 }}>
                                 <Link className="btn sm" href={`${base}?tab=contatos&edit=${k.id}`}><Icon n="edit" s={14} />Editar</Link>
-                                {k.telefone ? <Link className="btn sm" href={`${base}?tab=contatos&wa=${k.id}`}><Icon n="send" s={14} />WhatsApp</Link> : <Link className="btn sm" href={`${base}?tab=contatos&edit=${k.id}`} title="Cadastre o telefone para enviar WhatsApp">WhatsApp (sem telefone)</Link>}
+                                {telefoneValido(k.telefone ?? '') ? <a className="btn sm" href={linkWhatsapp(k.telefone)} target="_blank" rel="noopener noreferrer"><Icon n="send" s={14} />WhatsApp</a> : <Link className="btn sm" href={`${base}?tab=contatos&edit=${k.id}`} title="Cadastre o telefone para enviar WhatsApp">WhatsApp (sem telefone)</Link>}
                                 {a.ativo && a.convite === 'ativado' && <ActForm pid={id} cid={k.id} op="redefinir" label="Enviar link de nova senha" icon="send" />}
                                 <form action={enviarEmailTeste}><input type="hidden" name="pid" value={id} /><input type="hidden" name="contact_id" value={k.id} /><Submit className="btn sm" pending="Enviando…" title="Envia uma prévia só para o seu e-mail">Testar e-mail</Submit></form>
                                 {a.ativo && a.convite !== 'ativado' && <ActForm pid={id} cid={k.id} op="reenviar" label={a.convite === 'pendente' ? 'Enviar convite' : 'Reenviar convite'} icon="send" />}
@@ -196,17 +201,6 @@ export default async function Patrocinador({ params, searchParams }: { params: P
               </div>
             ) : <Empty icon="users" title="Nenhum contato" text="Adicione pelo menos um responsável para liberar o acesso." />}
           </section>
-          {ok && wa && (access ?? []).some((a: Row) => a.contact.id === wa) && (() => {
-            const k = (access ?? []).find((a: Row) => a.contact.id === wa)!.contact as Row
-            return (
-              <form action={enviarWhatsappContato} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <input type="hidden" name="pid" value={id} /><input type="hidden" name="contact_id" value={k.id} />
-                <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 17 }}>WhatsApp para {k.nome} · {k.telefone}</h2><Link className="btn sm ghost" href={`${base}?tab=contatos`}>Cancelar</Link></div>
-                <div className="f"><label htmlFor="wt">Mensagem</label><textarea id="wt" name="texto" className="in-t" rows={5} maxLength={1500} required style={{ height: 'auto' }} /></div>
-                <div className="row"><Submit pending="Enviando…">Enviar pelo WhatsApp</Submit><span className="sm soft">Enviado por API não oficial: evite envio em massa e textos repetidos.</span></div>
-              </form>
-            )
-          })()}
           {ok && edit && (access ?? []).some((a: Row) => a.contact.id === edit) && (() => {
             const k = (access ?? []).find((a: Row) => a.contact.id === edit)!.contact as Row
             return (

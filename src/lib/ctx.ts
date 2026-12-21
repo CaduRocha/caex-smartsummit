@@ -9,10 +9,11 @@ import { evDe } from './entregas'
 /** Usuário logado + vínculos (Gestão e/ou contato de patrocinador). */
 export const getCtx = cache(async () => {
   const supabase = await sb()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
+  // O proxy já validou e renovou a sessão nesta requisição: aqui basta ler o token (sem nova chamada de rede ao Auth)
+  const { data: tk } = await supabase.auth.getClaims()
+  const cl = tk?.claims
+  if (!cl?.sub) return null
+  const user = { id: cl.sub, email: cl.email as string | undefined, app_metadata: (cl.app_metadata ?? {}) as Record<string, any> }
   const [{ data: admin }, { data: contact }] = await Promise.all([
     supabase.from('admin_users').select('*').eq('user_id', user.id).maybeSingle(),
     supabase.from('contacts').select('*').eq('user_id', user.id).maybeSingle(),
@@ -40,9 +41,10 @@ export async function myParticipationIds(c: Awaited<ReturnType<typeof requireUse
 }
 
 export const gestaoCtx = cache(async () => {
-  const c = await requireUser()
+  // Edições e usuário em paralelo (uma ida ao banco a menos em cada tela)
+  const supabase = await sb()
+  const [c, { data: events }] = await Promise.all([requireUser(), supabase.from('events').select('*').order('inicio', { ascending: false })])
   if (!c.admin) redirect('/')
-  const { data: events } = await c.supabase.from('events').select('*').order('inicio', { ascending: false })
   const list = (events ?? []) as Row[]
   const store = await cookies()
   const sel = store.get('caex_evento')?.value
@@ -104,3 +106,13 @@ export const portalCtx = cache(async () => {
 })
 
 export type PortalCtx = Awaited<ReturnType<typeof portalCtx>>
+
+/** Selos do menu da Gestão (mensagens não lidas e entregas em análise). Uma vez por requisição. */
+export const contagensGestao = cache(async (eventId: string) => {
+  const supabase = await sb()
+  const [{ count: u }, { count: a }] = await Promise.all([
+    supabase.from('threads').select('id, participations!inner(event_id)', { count: 'exact', head: true }).eq('participations.event_id', eventId).eq('lida_gestao', false),
+    supabase.from('deliveries').select('id, participations!inner(event_id)', { count: 'exact', head: true }).eq('participations.event_id', eventId).eq('status', 'analise'),
+  ])
+  return { unread: u ?? 0, analise: a ?? 0 }
+})
