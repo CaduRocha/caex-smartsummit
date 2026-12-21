@@ -99,6 +99,27 @@ export async function setPrazos(fd: FormData) {
   redirect(okUrl(back, mudou.length ? `Prazos salvos${avisados ? `. ${avisados} patrocinador(es) avisado(s) por e-mail` : ''}` : 'Nada mudou'))
 }
 
+export async function setPrazosPatrocinador(fd: FormData) {
+  const pid = str(fd, 'pid')
+  const back = `/gestao/patrocinadores/${pid}?tab=entregas`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const novo = { prazo_logo: str(fd, 'prazo_logo') || null, prazo_brandbook: str(fd, 'prazo_brandbook') || null, prazo_artes: str(fd, 'prazo_artes') || null }
+  const { data: old } = await c.supabase.from('participations').select('*, company:companies(nome_fantasia), event:events(*)').eq('id', pid).single()
+  const { error } = await c.supabase.from('participations').update(novo).eq('id', pid)
+  if (error) fail(back, /prazo_/.test(error.message) ? 'O banco ainda não tem as colunas de prazo individual. Rode supabase/04_prazos_por_patrocinador.sql no Supabase.' : error)
+  const mudou = (Object.keys(novo) as (keyof typeof novo)[]).some((k) => (old?.[k] ?? null) !== novo[k])
+  if (mudou && fd.get('avisar') === 'on') {
+    const e = old.event
+    const v = (k: keyof typeof novo) => dt(novo[k] ?? e[k])
+    await avisarPatrocinador(pid, `Prazos atualizados · ${e.nome} ${e.edicao}`, [
+      `A organização atualizou os prazos de entrega da ${old.company.nome_fantasia}:`,
+      `Logomarca: ${v('prazo_logo')} · Brandbook: ${v('prazo_brandbook')} · Artes do estande: ${v('prazo_artes')}.`,
+    ], '/portal')
+  }
+  await audit(me(c), 'Alterou os prazos do patrocinador', old.company.nome_fantasia, old.event_id)
+  redirect(okUrl(back, mudou ? 'Prazos salvos' : 'Nada mudou'))
+}
+
 export async function saveQuota(fd: FormData) {
   const eventId = str(fd, 'event_id'), id = str(fd, 'id')
   const back = `/gestao/eventos/${eventId}?tab=cotas`
@@ -244,7 +265,8 @@ export async function updateParticipation(fd: FormData) {
 
 export async function setAcesso(fd: FormData) {
   const pid = str(fd, 'pid'), acesso = str(fd, 'acesso')
-  const back = `/gestao/patrocinadores/${pid}`
+  const v = str(fd, 'voltar')
+  const back = v.startsWith('/gestao/patrocinadores') ? v : `/gestao/patrocinadores/${pid}`
   const c = await ctx('patrocinadores', 'editar', back)
   const { data: p, error } = await c.supabase.from('participations').update({ acesso }).eq('id', pid).select('*, company:companies(nome_fantasia)').single()
   if (error) fail(back, error)

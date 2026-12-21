@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { gestaoCtx } from '@/lib/ctx'
 import { can } from '@/lib/perms'
 import { PageHead, Bar, Chip, Empty, NoPerm } from '@/components/ui'
-import { concl, situacao, atrasado } from '@/lib/entregas'
+import { concl, situacao, atrasado, evDe } from '@/lib/entregas'
 import { diasAte, dt, dtHora, type Row } from '@/lib/format'
 
 export default async function Dashboard() {
@@ -30,7 +30,7 @@ export default async function Dashboard() {
     pend: ds.filter((d) => d.status === 'pendente' || d.status === 'correcao').length,
     anal: ds.filter((d) => d.status === 'analise').length,
     apr: ds.filter((d) => d.status === 'aprovado').length,
-    atr: ds.filter((d) => atrasado(d, ev)).length,
+    atr: ds.filter((d) => atrasado(d, evDe(ev, ps.find((p) => p.id === d.participation_id)))).length,
     tot: ds.filter((d) => d.status !== 'na').length,
   }
   const dias = diasAte(ev.inicio)
@@ -66,7 +66,7 @@ export default async function Dashboard() {
                       <td><Link href={`/gestao/patrocinadores/${p.id}`} style={{ color: 'var(--ink)' }}>{p.company.nome_fantasia}</Link></td>
                       <td>{p.quota.nome}</td>
                       <td><Bar pct={concl(byP(p.id))} /></td>
-                      <td><Chip t={situacao(p, byP(p.id), ev)} /></td>
+                      <td><Chip t={situacao(p, byP(p.id), evDe(ev, p))} /></td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,6 +1,14 @@
 import type { Row } from './format'
 import { hoje } from './format'
 
+/** Edição com os prazos desta participação (prazo individual, se houver, no lugar do padrão da edição) */
+export const evDe = (ev: Row, p?: Row | null): Row => ({
+  ...ev,
+  prazo_logo: p?.prazo_logo ?? ev.prazo_logo,
+  prazo_brandbook: p?.prazo_brandbook ?? ev.prazo_brandbook,
+  prazo_artes: p?.prazo_artes ?? ev.prazo_artes,
+})
+
 export function prazoDe(item: string, ev: Row) {
   if (item === 'logo') return ev.prazo_logo as string | null
   if (item === 'brandbook') return ev.prazo_brandbook as string | null

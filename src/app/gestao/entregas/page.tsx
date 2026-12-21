@@ -82,7 +82,7 @@ export default async function Entregas({ searchParams }: { searchParams: Promise
       {tab === 'prazos' && (
         <section className="card">
           <div className="row pad" style={{ justifyContent: 'space-between' }}>
-            <div><h2 style={{ fontSize: 17 }}>Prazos desta edição</h2><p className="sm mut" style={{ margin: '2px 0 0' }}>Os patrocinadores veem estes prazos no portal.</p></div>
+            <div><h2 style={{ fontSize: 17 }}>Prazos desta edição</h2><p className="sm mut" style={{ margin: '2px 0 0' }}>Este é o padrão da edição e vale para todos. Para uma empresa específica, abra o patrocinador → aba Entregas → Prazos desta empresa.</p></div>
             {can(c.admin, 'eventos', 'editar') && <Link className="btn sm" href={`/gestao/eventos/${ev.id}?tab=prazos`}>Alterar prazos</Link>}
           </div>
           <div className="scroll">

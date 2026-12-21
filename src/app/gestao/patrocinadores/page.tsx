@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { gestaoCtx } from '@/lib/ctx'
-import { can } from '@/lib/perms'
+import { can, canPreview } from '@/lib/perms'
 import { PageHead, Chip, Bar, NoPerm, Empty } from '@/components/ui'
-import { SearchBox, NavSelect } from '@/components/client'
+import { SearchBox, NavSelect, Confirm } from '@/components/client'
 import { Icon } from '@/components/Icon'
 import { ACESSO } from '@/lib/labels'
 import { brl, type Row } from '@/lib/format'
 import { concl } from '@/lib/entregas'
+import { setAcesso } from '../actions'
 
 export default async function Patrocinadores({ searchParams }: { searchParams: Promise<{ q?: string; cota?: string; acesso?: string }> }) {
   const { q = '', cota = '', acesso = '' } = await searchParams
@@ -21,6 +22,7 @@ export default async function Patrocinadores({ searchParams }: { searchParams: P
     c.supabase.from('deliveries').select('participation_id, status, participations!inner(event_id)').eq('participations.event_id', ev.id),
     c.supabase.from('contact_access').select('participation_id, convite, ativo, participations!inner(event_id)').eq('participations.event_id', ev.id),
   ])
+  const editar = ev.status === 'ativa' && can(c.admin, 'patrocinadores', 'editar')
   const all = (parts ?? []) as Row[]
   const ql = q.toLowerCase()
   const ps = all.filter((p) => (!ql || `${p.company.nome_fantasia} ${p.company.razao_social} ${p.company.cnpj}`.toLowerCase().includes(ql)) && (!cota || p.quota_id === cota) && (!acesso || p.acesso === acesso))
@@ -47,7 +49,7 @@ export default async function Patrocinadores({ searchParams }: { searchParams: P
         {ps.length ? (
           <div className="scroll">
             <table className="t">
-              <thead><tr><th style={{ width: '30%' }}>Empresa</th><th>Cota</th><th>Valor negociado</th><th>Contatos</th><th>Acesso</th><th style={{ width: '16%' }}>Conclusão</th></tr></thead>
+              <thead><tr><th style={{ width: '30%' }}>Empresa</th><th>Cota</th><th>Valor negociado</th><th>Contatos</th><th>Acesso</th><th style={{ width: '14%' }}>Conclusão</th><th>Ações</th></tr></thead>
               <tbody>
                 {ps.map((p) => {
                   const cs = (acc ?? []).filter((a) => a.participation_id === p.id && a.ativo)
@@ -60,6 +62,19 @@ export default async function Patrocinadores({ searchParams }: { searchParams: P
                       <td>{cs.length}{pend ? <span className="sm" style={{ color: 'var(--wa)' }}> · {pend} sem ativar</span> : null}</td>
                       <td><Chip t={ACESSO[p.acesso]} /></td>
                       <td><Bar pct={concl((dels ?? []).filter((d) => d.participation_id === p.id))} /></td>
+                      <td>
+                        <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                          <Link className="btn sm" href={`/gestao/patrocinadores/${p.id}${editar ? '?tab=contatos' : ''}`}><Icon n="edit" s={14} />{editar ? 'Editar' : 'Abrir'}</Link>
+                          {canPreview(c.admin) && <a className="btn sm" href={`/gestao/ver-como/${p.id}`}><Icon n="eye" s={14} />Ver como</a>}
+                          {editar && p.acesso !== 'encerrado' && (
+                            <form action={setAcesso}>
+                              <input type="hidden" name="pid" value={p.id} /><input type="hidden" name="voltar" value="/gestao/patrocinadores" />
+                              <input type="hidden" name="acesso" value={p.acesso === 'suspenso' ? 'ativo' : 'suspenso'} />
+                              {p.acesso === 'suspenso' ? <button type="submit" className="btn sm">Reativar</button> : <Confirm label="Confirmar"><Icon n="lock" s={14} />Suspender</Confirm>}
+                            </form>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   )
                 })}

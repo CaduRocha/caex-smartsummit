@@ -7,8 +7,8 @@ import { Submit, Confirm, AccessModeFields } from '@/components/client'
 import { Icon } from '@/components/Icon'
 import { ACESSO, CONVITE, ENTREGA, THREAD, itemNome } from '@/lib/labels'
 import { brl, dt, dtHora, type Row } from '@/lib/format'
-import { concl, prazoDe, ordemItem } from '@/lib/entregas'
-import { updateCompany, updateParticipation, setAcesso, addContact, contactAction, updateContact } from '../../actions'
+import { concl, prazoDe, ordemItem, evDe } from '@/lib/entregas'
+import { updateCompany, updateParticipation, setAcesso, addContact, contactAction, updateContact, setPrazosPatrocinador } from '../../actions'
 
 export default async function Patrocinador({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; senha?: string; edit?: string }> }) {
   const { id } = await params
@@ -187,6 +187,22 @@ export default async function Patrocinador({ params, searchParams }: { params: P
       )}
 
       {tab === 'entregas' && (
+        <form action={setPrazosPatrocinador} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <input type="hidden" name="pid" value={id} />
+          <div><h2 style={{ fontSize: 17 }}>Prazos desta empresa</h2><p className="sm mut" style={{ margin: '2px 0 0' }}>Já vêm com o padrão da edição. Preencha uma data só se esta empresa precisar de um prazo diferente; deixe vazio para seguir o padrão.</p></div>
+          <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            {([['prazo_logo', 'Logomarca vetorizada'], ['prazo_brandbook', 'Manual da marca (Brandbook)'], ['prazo_artes', 'Artes do estande']] as const).map(([k, l]) => (
+              <div className="f" key={k}>
+                <label htmlFor={k}>{l}</label>
+                <input id={k} name={k} type="date" className="in-t" defaultValue={(p as Row)[k] ?? ''} disabled={!ok} />
+                <small>{(p as Row)[k] ? `Individual. Padrão da edição: ${dt(ev[k])}` : `Seguindo o padrão da edição: ${ev[k] ? dt(ev[k]) : 'a definir'}`}</small>
+              </div>
+            ))}
+          </div>
+          {ok && <div className="row"><Submit className="btn sm">Salvar prazos</Submit><label className="chk"><input type="checkbox" name="avisar" />Avisar os contatos por e-mail</label></div>}
+        </form>
+      )}
+      {tab === 'entregas' && (
         <section className="card">
           <div className="scroll">
             <table className="t">
@@ -197,7 +213,7 @@ export default async function Patrocinador({ params, searchParams }: { params: P
                   return (
                     <tr key={d.id}>
                       <td style={{ fontWeight: 500 }}>{itemNome(d.item, pecas ?? [])}</td>
-                      <td className="sm">{dt(prazoDe(d.item, ev))}</td>
+                      <td className="sm">{dt(prazoDe(d.item, evDe(ev, p)))}{(p as Row)[PRAZO_COL(d.item)] && <span className="chip in" style={{ marginLeft: 6 }}>Individual</span>}</td>
                       <td><Chip t={d.item === 'brandbook' && d.tem_brandbook === null && d.status === 'pendente' ? ['Não informado', 'mu'] : ENTREGA[d.status]} /></td>
                       <td className="sm">{lv ? `v${lv.n} · ${dtHora(lv.created_at)}` : '—'}</td>
                       <td>{lv && <Link className={`btn sm ${d.status === 'analise' ? 'pri' : ''}`} href={`/gestao/entregas/${d.id}`}>{d.status === 'analise' ? 'Analisar' : 'Ver'}</Link>}</td>
@@ -235,6 +251,8 @@ export default async function Patrocinador({ params, searchParams }: { params: P
     </>
   )
 }
+
+const PRAZO_COL = (item: string) => (item === 'logo' ? 'prazo_logo' : item === 'brandbook' ? 'prazo_brandbook' : 'prazo_artes')
 
 function ActForm({ pid, cid, op, label, icon, confirm }: { pid: string; cid: string; op: string; label: string; icon?: string; confirm?: boolean }) {
   return (

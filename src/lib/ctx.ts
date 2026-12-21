@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { sb } from './supabase/server'
 import type { Row } from './format'
+import { evDe } from './entregas'
 
 /** Usuário logado + vínculos (Gestão e/ou contato de patrocinador). */
 export const getCtx = cache(async () => {
@@ -92,7 +93,7 @@ export const portalCtx = cache(async () => {
     preview,
     part,
     company: part.company as Row,
-    event: part.event as Row,
+    event: evDe(part.event as Row, part),
     quota: part.quota as Row,
     pecas: (pecas ?? []) as Row[],
     deliveries: (deliveries ?? []) as Row[],
