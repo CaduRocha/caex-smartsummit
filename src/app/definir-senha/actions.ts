@@ -16,8 +16,9 @@ export async function definirSenha(fd: FormData) {
   if (!user) redirect('/login')
   const { error } = await supabase.auth.updateUser({ password: a })
   if (error && !/same/i.test(error.message)) back('Não foi possível salvar a senha: ' + error.message)
-  if (user.app_metadata?.trocar_senha) {
-    await sbAdmin().auth.admin.updateUserById(user.id, { app_metadata: { ...user.app_metadata, trocar_senha: false } })
+  if (user.app_metadata?.trocar_senha || user.app_metadata?.convite_nonce) {
+    // Senha definida: o link de convite usado deixa de valer
+    await sbAdmin().auth.admin.updateUserById(user.id, { app_metadata: { ...user.app_metadata, trocar_senha: false, convite_nonce: null } })
     await supabase.auth.refreshSession()
   }
   await supabase.rpc('sponsor_activate')

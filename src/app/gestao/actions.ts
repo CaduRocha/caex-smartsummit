@@ -492,3 +492,48 @@ export async function deleteAdmin(fd: FormData) {
   await audit(me(c), 'Excluiu usuário da Gestão', `${u.nome} (${u.email})`, null)
   redirect(okUrl('/gestao/usuarios', 'Usuário excluído'))
 }
+
+// ---------------------------------------------------------------- Envio pela Gestão e documentos importantes
+
+/** Chamada pelo envio de arquivo da Gestão, depois que o arquivo chegou ao Storage (o item já fica aprovado) */
+export async function registerVersionGestao(pid: string, item: string, path: string, name: string, size: number) {
+  const c = await gestaoCtx()
+  if (!can(c.admin, 'entregas', 'aprovar')) return { error: 'Seu perfil não tem permissão para enviar arquivos pelo patrocinador.' }
+  const { error } = await c.supabase.rpc('admin_register_version', { p_participation: pid, p_item: item, p_path: path, p_name: name, p_size: size })
+  if (error) return { error: /admin_register_version/.test(error.message) ? 'Rode supabase/05_documentos_e_envio_gestao.sql no Supabase.' : error.message }
+  revalidatePath('/gestao', 'layout')
+  return { ok: true }
+}
+
+/** Chamada pelo formulário de documentos, depois que o arquivo chegou ao Storage */
+export async function registerDocumento(eventId: string, nome: string, quotaId: string | null, path: string, fileName: string, size: number, avisar: boolean) {
+  const c = await gestaoCtx()
+  if (!can(c.admin, 'eventos', 'editar')) return { error: 'Seu perfil não tem permissão para publicar documentos.' }
+  if (!path.startsWith(eventId + '/')) return { error: 'Caminho de arquivo inválido.' }
+  const { error } = await c.supabase.from('documents').insert({ event_id: eventId, quota_id: quotaId, nome, file_path: path, file_name: fileName, size_bytes: size, created_by: c.user.id, created_by_nome: c.admin.nome })
+  if (error) return { error: /documents/.test(error.message) ? 'Rode supabase/05_documentos_e_envio_gestao.sql no Supabase.' : error.message }
+  await audit(me(c), 'Publicou documento importante', nome, eventId)
+  if (avisar) {
+    let q = sbAdmin().from('participations').select('id').eq('event_id', eventId).in('acesso', ['ativo', 'aguardando'])
+    if (quotaId) q = q.eq('quota_id', quotaId)
+    const { data: ps } = await q
+    for (const p of ps ?? []) await avisarPatrocinador(p.id, 'Novo documento importante: ' + nome, [`A organização publicou um novo documento: ${nome}.`, 'Você encontra em Documentos importantes, no portal.'], '/portal/documentos')
+  }
+  revalidatePath('/gestao/documentos')
+  revalidatePath('/portal', 'layout')
+  return { ok: true }
+}
+
+export async function deleteDocumento(fd: FormData) {
+  const back = '/gestao/documentos'
+  const c = await ctx('eventos', 'editar', back)
+  const id = str(fd, 'id')
+  const { data: d } = await c.supabase.from('documents').select('*').eq('id', id).maybeSingle()
+  if (!d) redirect(erroUrl(back, 'Documento não encontrado'))
+  const { error } = await c.supabase.from('documents').delete().eq('id', id)
+  if (error) fail(back, error)
+  await sbAdmin().storage.from('documentos').remove([d.file_path])
+  await audit(me(c), 'Excluiu documento importante', d.nome, d.event_id)
+  revalidatePath('/portal', 'layout')
+  redirect(okUrl(back, 'Documento excluído'))
+}

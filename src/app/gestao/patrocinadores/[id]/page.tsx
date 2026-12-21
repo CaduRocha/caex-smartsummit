@@ -7,7 +7,8 @@ import { Submit, Confirm, AccessModeFields } from '@/components/client'
 import { Icon } from '@/components/Icon'
 import { ACESSO, CONVITE, ENTREGA, THREAD, itemNome } from '@/lib/labels'
 import { brl, dt, dtHora, type Row } from '@/lib/format'
-import { concl, prazoDe, ordemItem, evDe } from '@/lib/entregas'
+import { Uploader } from '@/components/Uploader'
+import { concl, prazoDe, ordemItem, evDe, formatosDe } from '@/lib/entregas'
 import { updateCompany, updateParticipation, setAcesso, addContact, contactAction, updateContact, setPrazosPatrocinador } from '../../actions'
 
 export default async function Patrocinador({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; senha?: string; edit?: string }> }) {
@@ -206,7 +207,7 @@ export default async function Patrocinador({ params, searchParams }: { params: P
         <section className="card">
           <div className="scroll">
             <table className="t">
-              <thead><tr><th style={{ width: '34%' }}>Item</th><th>Prazo</th><th>Situação</th><th>Última versão</th><th /></tr></thead>
+              <thead><tr><th style={{ width: '34%' }}>Item</th><th>Prazo</th><th>Situação</th><th>Última versão</th><th style={{ width: 1 }}>Ações</th></tr></thead>
               <tbody>
                 {ds.map((d) => {
                   const lv = d.versions?.sort((a: Row, b: Row) => b.n - a.n)[0]
@@ -216,7 +217,12 @@ export default async function Patrocinador({ params, searchParams }: { params: P
                       <td className="sm">{dt(prazoDe(d.item, evDe(ev, p)))}{(p as Row)[PRAZO_COL(d.item)] && <span className="chip in" style={{ marginLeft: 6 }}>Individual</span>}</td>
                       <td><Chip t={d.item === 'brandbook' && d.tem_brandbook === null && d.status === 'pendente' ? ['Não informado', 'mu'] : ENTREGA[d.status]} /></td>
                       <td className="sm">{lv ? `v${lv.n} · ${dtHora(lv.created_at)}` : '—'}</td>
-                      <td>{lv && <Link className={`btn sm ${d.status === 'analise' ? 'pri' : ''}`} href={`/gestao/entregas/${d.id}`}>{d.status === 'analise' ? 'Analisar' : 'Ver'}</Link>}</td>
+                      <td>
+                        <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                          {lv && <Link className={`btn sm ${d.status === 'analise' ? 'pri' : ''}`} href={`/gestao/entregas/${d.id}`}>{d.status === 'analise' ? 'Analisar' : 'Ver'}</Link>}
+                          {ok && (d.status !== 'na' || d.item === 'brandbook') && can(c.admin, 'entregas', 'aprovar') && (() => { const [acc, hint] = formatosDe(d.item); return <Uploader gestao compact pid={id} item={d.item} accept={acc} hint={hint} label={lv ? 'Enviar nova versão' : 'Enviar arquivo'} /> })()}
+                        </div>
+                      </td>
                     </tr>
                   )
                 })}

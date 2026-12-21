@@ -27,6 +27,7 @@ export default async function GestaoLayout({ children }: { children: React.React
     can(A, 'dashboard') && { href: '/gestao', label: 'Dashboard', icon: 'grid' },
     can(A, 'eventos') && { href: '/gestao/eventos', label: 'Eventos', icon: 'cal' },
     can(A, 'patrocinadores') && { href: '/gestao/patrocinadores', label: 'Patrocinadores', icon: 'bld', group: 'PATROCÍNIO' },
+    can(A, 'eventos') && { href: '/gestao/documentos', label: 'Documentos importantes', icon: 'file', group: 'PATROCÍNIO' },
     can(A, 'entregas') && { href: '/gestao/entregas', label: 'Entregas e obrigações', icon: 'chk', badge: analise, group: 'PATROCÍNIO' },
     can(A, 'comunicacao') && { href: '/gestao/comunicacao', label: 'Comunicação', icon: 'bell', badge: unread, group: 'PATROCÍNIO' },
     can(A, 'usuarios') && { href: '/gestao/usuarios', label: 'Usuários e permissões', icon: 'users', group: 'ADMINISTRAÇÃO' },

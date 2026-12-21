@@ -1,6 +1,8 @@
 import 'server-only'
 import { sbAdmin } from './supabase/admin'
 import { sendEmail } from './email'
+import { assinarConvite } from './convite'
+import { randomBytes } from 'crypto'
 
 const redirectTo = () => `${(process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '')}/auth/callback?next=/definir-senha`
 
@@ -27,17 +29,27 @@ export async function ensureAuthUser(email: string, nome: string, modo: 'convite
     await a.auth.admin.updateUserById(id, { password: senha, app_metadata: { trocar_senha: true } })
     return { userId: id, estado: 'senha_provisoria' as const }
   }
-  const { data, error } = await a.auth.admin.inviteUserByEmail(email, { redirectTo: redirectTo(), data: { nome } })
-  if (!error && data.user) return { userId: data.user.id, estado: 'enviado' as const }
-  if (error && !/already|registered|exists/i.test(error.message)) throw new Error(error.message)
-  // A conta já existe (ex.: patrocinador de outra edição, usuário da Gestão): envia link para definir senha
-  // pelo mesmo serviço de e-mail do sistema (o envio nativo do Supabase é limitado e falhava em silêncio)
-  const { data: l, error: le } = await a.auth.admin.generateLink({ type: 'recovery', email })
-  if (le || !l?.user || !l.properties?.hashed_token) throw new Error(le?.message || 'Conta não encontrada para ' + email)
-  const id = l.user.id
-  await sendEmail([email], 'Defina sua senha no CAEX', [
+  // Sem serviço de e-mail próprio configurado: usa o convite do Supabase (link com prazo de 24 h)
+  if (!process.env.RESEND_API_KEY) {
+    const { data, error } = await a.auth.admin.inviteUserByEmail(email, { redirectTo: redirectTo(), data: { nome } })
+    if (!error && data.user) return { userId: data.user.id, estado: 'enviado' as const }
+    if (error && !/already|registered|exists/i.test(error.message)) throw new Error(error.message)
+    const id = await findUserId(email)
+    await a.auth.resetPasswordForEmail(email, { redirectTo: redirectTo() })
+    return { userId: id, estado: 'enviado' as const }
+  }
+  // Link próprio, sem prazo de validade (vale até a senha ser definida ou um novo link ser enviado)
+  let id: string
+  const { data, error } = await a.auth.admin.createUser({ email, email_confirm: true, user_metadata: { nome } })
+  if (!error && data.user) id = data.user.id
+  else if (error && !/already|registered|exists/i.test(error.message)) throw new Error(error.message)
+  else id = await findUserId(email)
+  const { data: atual } = await a.auth.admin.getUserById(id)
+  const nonce = randomBytes(16).toString('hex')
+  await a.auth.admin.updateUserById(id, { app_metadata: { ...(atual?.user?.app_metadata ?? {}), convite_nonce: nonce } })
+  await sendEmail([email], 'Defina sua senha de acesso ao CAEX', [
     `Olá, ${nome}.`,
-    'Use o botão abaixo para definir a sua senha de acesso ao CAEX. O link é pessoal e expira em pouco tempo.',
-  ], { label: 'Definir minha senha', path: `/auth/confirm?token_hash=${encodeURIComponent(l.properties.hashed_token)}&type=recovery&next=/definir-senha` })
+    'Use o botão abaixo para criar ou redefinir a sua senha de acesso ao CAEX. O link não tem prazo de validade e deixa de valer quando a senha for definida.',
+  ], { label: 'Definir minha senha', path: `/convite?t=${assinarConvite(email, nonce)}` })
   return { userId: id, estado: 'enviado' as const }
 }

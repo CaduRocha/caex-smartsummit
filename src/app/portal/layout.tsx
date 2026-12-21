@@ -17,6 +17,7 @@ export default async function PortalLayout({ children }: { children: React.React
     { href: '/portal/empresa', label: 'Minha empresa', icon: 'bld' },
     { href: '/portal/identidade', label: 'Identidade da marca', icon: 'target' },
     { href: '/portal/materiais', label: 'Materiais do estande', icon: 'img' },
+    { href: '/portal/documentos', label: 'Documentos importantes', icon: 'file' },
     { href: '—', label: 'div', icon: '' },
     { href: '/portal/mensagens', label: 'Mensagens', icon: 'mail', badge: c.unread },
     { href: '/portal/ajuda', label: 'Central de ajuda', icon: 'help' },

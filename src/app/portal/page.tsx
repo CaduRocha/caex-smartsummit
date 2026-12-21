@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon'
 import { ENTREGA, itemNome } from '@/lib/labels'
 import { ddmm, diasAte, dt, dtHora, type Row } from '@/lib/format'
 import { prazoDe, ordemItem, atrasado } from '@/lib/entregas'
+import { mb } from '@/lib/format'
 
 export default async function Inicio() {
   const c = await portalCtx()
@@ -17,6 +18,7 @@ export default async function Inicio() {
   const sorted = [...deliveries].sort((a, b) => ord[a.status] - ord[b.status] || ordemItem(a.item) - ordemItem(b.item))
   const first = sorted.find((d) => d.status === 'correcao' || d.status === 'pendente')
   const dias = diasAte(ev.inicio)
+  const { data: docs } = await c.supabase.from('documents').select('id, nome, size_bytes').eq('event_id', ev.id).or(`quota_id.is.null,quota_id.eq.${c.part.quota_id}`).order('created_at', { ascending: false }).limit(5)
   const C = 251.3
   const href = (d: Row) => (d.item.startsWith('art:') ? '/portal/materiais' : '/portal/identidade')
   const desc = (d: Row) => {
@@ -81,6 +83,17 @@ export default async function Inicio() {
               </div>
             )) : <p className="sm mut" style={{ margin: 0 }}>A organização ainda vai definir os prazos.</p>}
             <Link className="sm" href="/portal/ajuda">Ver o cronograma completo no manual</Link>
+          </section>
+          <section className="card pad">
+            <h2 style={{ fontSize: 17, marginBottom: 14 }}>Documentos importantes</h2>
+            {(docs ?? []).length ? (docs ?? []).map((d) => (
+              <div key={d.id} className="row" style={{ flexWrap: 'nowrap', gap: 10, marginBottom: 10 }}>
+                <span style={{ color: 'var(--acci)', flex: 'none' }}><Icon n="file" s={18} /></span>
+                <a href={`/documento?id=${d.id}`} style={{ flex: 1, fontSize: 14, fontWeight: 500, overflowWrap: 'anywhere' }}>{d.nome}</a>
+                <span className="sm soft" style={{ flex: 'none' }}>{mb(d.size_bytes)}</span>
+              </div>
+            )) : <p className="sm mut" style={{ margin: 0 }}>Nenhum documento publicado ainda.</p>}
+            <Link className="sm" href="/portal/documentos">Ver todos os documentos</Link>
           </section>
           <section className="card pad">
             <h2 style={{ fontSize: 17, marginBottom: 6 }}>Precisa de ajuda?</h2>

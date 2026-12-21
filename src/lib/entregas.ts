@@ -42,3 +42,10 @@ export function situacao(p: Row, ds: Row[], ev: Row): [string, 'ok' | 'wa' | 'er
 }
 
 export const ordemItem = (item: string) => (item === 'logo' ? 0 : item === 'brandbook' ? 1 : 2)
+
+/** Formatos aceitos por tipo de entrega */
+export function formatosDe(item: string): [string[], string] {
+  if (item === 'logo') return [['ai', 'eps', 'svg', 'pdf'], 'AI, EPS, SVG ou PDF vetorial']
+  if (item === 'brandbook') return [['pdf'], 'PDF']
+  return [['pdf', 'ai', 'eps', 'tif', 'tiff', 'jpg', 'jpeg', 'png', 'zip'], 'PDF, AI, EPS, TIFF, JPG, PNG ou ZIP']
+}

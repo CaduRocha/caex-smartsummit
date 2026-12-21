@@ -5,12 +5,13 @@ import * as tus from 'tus-js-client'
 import { sbBrowser } from '@/lib/supabase/client'
 import { Icon } from './Icon'
 import { registerVersion } from '@/app/portal/actions'
+import { registerVersionGestao } from '@/app/gestao/actions'
 
 const MAX = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB || 50)
 const fmt = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 
 /** Envio em partes (protocolo TUS do Supabase Storage): retoma se a conexão cair */
-export function Uploader({ pid, item, accept, hint, label }: { pid: string; item: string; accept: string[]; hint: string; label: string }) {
+export function Uploader({ pid, item, accept, hint, label, gestao, compact }: { pid: string; item: string; accept: string[]; hint: string; label: string; gestao?: boolean; compact?: boolean }) {
   const router = useRouter()
   const inp = useRef<HTMLInputElement>(null)
   const up = useRef<tus.Upload | null>(null)
@@ -43,7 +44,7 @@ export function Uploader({ pid, item, accept, hint, label }: { pid: string; item
       },
       onProgress: (sent, total) => setSt({ name: file.name, sent, total }),
       onSuccess: async () => {
-        const r = await registerVersion(item, path, file.name, file.size)
+        const r = gestao ? await registerVersionGestao(pid, item, path, file.name, file.size) : await registerVersion(item, path, file.name, file.size)
         setSt(null)
         if (r?.error) setErro(r.error)
         else router.refresh()
@@ -55,6 +56,18 @@ export function Uploader({ pid, item, accept, hint, label }: { pid: string; item
     u.start()
   }
 
+  if (compact) {
+    const pct = st && st.total ? Math.floor((100 * st.sent) / st.total) : 0
+    return (
+      <div>
+        <label className="btn sm" style={{ cursor: st ? 'default' : 'pointer' }} title={`${hint} · até ${max} MB`}>
+          <Icon n="upload" s={14} />{st ? `Enviando… ${pct}%` : label}
+          <input ref={inp} type="file" className="vh" disabled={!!st} accept={accept.map((a) => '.' + a).join(',')} onChange={(e) => { const f = e.target.files?.[0]; if (f) start(f); e.target.value = '' }} />
+        </label>
+        {erro && <p className="sm" role="alert" style={{ margin: '4px 0 0', color: 'var(--er)' }}>{erro}</p>}
+      </div>
+    )
+  }
   if (st) {
     const pct = st.total ? Math.floor((100 * st.sent) / st.total) : 0
     return (
