@@ -6,7 +6,9 @@ import { can, permsDe, MODULOS, ACOES } from '@/lib/perms'
 import { audit } from '@/lib/audit'
 import { ensureAuthUser } from '@/lib/access'
 import { sbAdmin } from '@/lib/supabase/admin'
-import { avisarPatrocinador } from '@/lib/notify'
+import { sendEmail } from '@/lib/email'
+import { enviarWhatsapp, telefoneValido } from '@/lib/whatsapp'
+import { avisarPatrocinador, emailBloqueado } from '@/lib/notify'
 import { str, parseValor, maskCnpj, okUrl, erroUrl, dt } from '@/lib/format'
 import { itemNome } from '@/lib/labels'
 
@@ -176,6 +178,11 @@ async function linkContactAccess(
     await c.supabase.from('contact_access').upsert({ contact_id: contactId, participation_id: pid, convite: 'pendente', ativo: true })
     return 'Contato cadastrado, sem acesso por enquanto'
   }
+  // Comunicação por e-mail desativada: só a senha provisória (que não envia e-mail) é permitida
+  if (modo !== 'senha' && (await emailBloqueado(pid))) {
+    await c.supabase.from('contact_access').upsert({ contact_id: contactId, participation_id: pid, convite: 'pendente', ativo: true })
+    return 'Contato cadastrado. Nenhum e-mail foi enviado: a comunicação por e-mail deste patrocinador está desativada'
+  }
   const r = await ensureAuthUser(email, nome, modo === 'senha' ? 'senha' : 'convite', senha)
   await sbAdmin().from('contacts').update({ user_id: r.userId }).eq('id', contactId)
   await c.supabase
@@ -184,9 +191,21 @@ async function linkContactAccess(
   return r.estado === 'senha_provisoria' ? 'Acesso criado com senha provisória' : 'Convite enviado por e-mail'
 }
 
+const EXTRAS = ['obs_pagamento', 'primeiro_pagamento', 'parcelas', 'contrato_social_url', 'procuracao_url']
+/** Colunas opcionais da planilha: só entram no insert/update quando preenchidas */
+function extrasDe(fd: FormData) {
+  const o: Record<string, string | number> = {}
+  for (const k of EXTRAS) {
+    const v = str(fd, k)
+    if (!v) continue
+    o[k] = k === 'parcelas' ? Math.max(1, parseInt(v, 10) || 1) : v
+  }
+  return o
+}
+
 export async function createSponsor(fd: FormData) {
   // Em caso de erro, volta ao formulário com o que foi digitado (menos a senha)
-  const CAMPOS = ['cnpj', 'razao_social', 'nome_fantasia', 'endereco', 'quota_id', 'valor', 'nome', 'email', 'cargo', 'modo']
+  const CAMPOS = ['cnpj', 'razao_social', 'nome_fantasia', 'endereco', 'quota_id', 'valor', 'nome', 'email', 'cargo', 'telefone', 'modo', ...EXTRAS]
   const q = new URLSearchParams()
   CAMPOS.forEach((k) => { const v = str(fd, k); if (v) q.set(k, v) })
   const back = '/gestao/patrocinadores/novo?' + q.toString()
@@ -197,6 +216,7 @@ export async function createSponsor(fd: FormData) {
   if (cnpj.replace(/\D/g, '').length !== 14) redirect(erroUrl(back, 'Informe os 14 dígitos do CNPJ'))
   if (!str(fd, 'quota_id')) redirect(erroUrl(back, 'Escolha a cota'))
   if (!str(fd, 'nome') || !/^\S+@\S+\.\S+$/.test(email)) redirect(erroUrl(back, 'Informe nome e e-mail válidos do contato'))
+  if (!telefoneValido(str(fd, 'telefone'))) redirect(erroUrl(back, 'Informe o telefone do contato com DDD (necessário para o WhatsApp)'))
 
   // Empresa: reaproveita pelo CNPJ
   let { data: company } = await c.supabase.from('companies').select('*').eq('cnpj', cnpj).maybeSingle()
@@ -208,7 +228,7 @@ export async function createSponsor(fd: FormData) {
   }
   const { data: part, error: pe } = await c.supabase
     .from('participations')
-    .insert({ event_id: c.event.id, company_id: company.id, quota_id: str(fd, 'quota_id'), valor: parseValor(fd.get('valor')) })
+    .insert({ event_id: c.event.id, company_id: company.id, quota_id: str(fd, 'quota_id'), valor: parseValor(fd.get('valor')), ...extrasDe(fd) })
     .select()
     .single()
   if (pe) {
@@ -225,7 +245,7 @@ export async function createSponsor(fd: FormData) {
     redirect(erroUrl(`/gestao/patrocinadores/${part.id}?tab=contatos`, 'Patrocinador cadastrado, mas o e-mail do contato já pertence a outra empresa. Adicione outro contato.'))
   }
   if (!contact) {
-    const r = await c.supabase.from('contacts').insert({ company_id: company.id, nome: str(fd, 'nome'), email, cargo: str(fd, 'cargo') }).select().single()
+    const r = await c.supabase.from('contacts').insert({ company_id: company.id, nome: str(fd, 'nome'), email, cargo: str(fd, 'cargo'), telefone: str(fd, 'telefone') }).select().single()
     if (r.error) fail(back, r.error)
     contact = r.data
   }
@@ -257,7 +277,11 @@ export async function updateParticipation(fd: FormData) {
   const pid = str(fd, 'pid')
   const back = `/gestao/patrocinadores/${pid}`
   const c = await ctx('patrocinadores', 'editar', back)
-  const { error } = await c.supabase.from('participations').update({ quota_id: str(fd, 'quota_id'), valor: parseValor(fd.get('valor')) }).eq('id', pid)
+  const { error } = await c.supabase.from('participations').update({
+    quota_id: str(fd, 'quota_id'), valor: parseValor(fd.get('valor')),
+    obs_pagamento: str(fd, 'obs_pagamento'), primeiro_pagamento: str(fd, 'primeiro_pagamento') || null, parcelas: parseInt(str(fd, 'parcelas'), 10) || null,
+    contrato_social_url: str(fd, 'contrato_social_url'), procuracao_url: str(fd, 'procuracao_url'),
+  }).eq('id', pid)
   if (error) fail(back, error)
   await audit(me(c), 'Editou a participação (cota e valor)', pid, c.event?.id ?? null)
   redirect(okUrl(back, 'Participação salva'))
@@ -275,17 +299,64 @@ export async function setAcesso(fd: FormData) {
   redirect(okUrl(back, txt))
 }
 
+/** Envia uma mensagem de WhatsApp (API não oficial) a um contato do patrocinador. Exige telefone cadastrado. */
+export async function enviarWhatsappContato(fd: FormData) {
+  const pid = str(fd, 'pid'), cid = str(fd, 'contact_id'), texto = str(fd, 'texto')
+  const back = `/gestao/patrocinadores/${pid}?tab=contatos&wa=${cid}`
+  const c = await ctx('patrocinadores', 'editar', back)
+  if (!texto) redirect(erroUrl(back, 'Escreva a mensagem'))
+  if (texto.length > 1500) redirect(erroUrl(back, 'Mensagem longa demais (máximo 1500 caracteres)'))
+  const { data: k } = await c.supabase.from('contacts').select('nome, telefone').eq('id', cid).single()
+  const { data: p } = await c.supabase.from('participations').select('event_id').eq('id', pid).single()
+  if (!k || !telefoneValido(k.telefone)) redirect(erroUrl(`/gestao/patrocinadores/${pid}?tab=contatos&edit=${cid}`, 'Cadastre o telefone do contato (com DDD) para enviar WhatsApp'))
+  try {
+    await enviarWhatsapp(k!.telefone, texto)
+  } catch (e) {
+    fail(back, e)
+  }
+  await audit(me(c), 'Enviou WhatsApp', `${k!.nome}: ${texto.slice(0, 120)}`, p?.event_id ?? null)
+  redirect(okUrl(`/gestao/patrocinadores/${pid}?tab=contatos`, 'Mensagem enviada por WhatsApp para ' + k!.nome))
+}
+
+/** Prévia do e-mail de convite enviada só para o e-mail de quem está logado na Gestão. Não usa link real nem dá acesso a ninguém. */
+export async function enviarEmailTeste(fd: FormData) {
+  const pid = str(fd, 'pid'), cid = str(fd, 'contact_id')
+  const back = `/gestao/patrocinadores/${pid}?tab=contatos`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const { data: k } = await c.supabase.from('contacts').select('nome, email').eq('id', cid).single()
+  if (!k) redirect(erroUrl(back, 'Contato não encontrado'))
+  const meu = (c.admin as any).email as string
+  await sendEmail([meu], `[TESTE] Defina sua senha de acesso ao CAEX`, [
+    `Olá, ${k!.nome}.`,
+    'Use o botão abaixo para criar ou redefinir a sua senha de acesso ao CAEX.',
+    `Prévia enviada só para você (${meu}). O destinatário real seria ${k!.email}. O botão abaixo leva à tela de login e não dá acesso a nada.`,
+  ], { label: 'Definir minha senha', path: '/login' })
+  redirect(okUrl(back, 'E-mail de teste enviado para ' + meu))
+}
+
+/** Liga/desliga toda comunicação por e-mail de um patrocinador (convites, avisos a ele e avisos à Gestão sobre ele) */
+export async function setEmailComunicacao(fd: FormData) {
+  const pid = str(fd, 'pid'), desativar = str(fd, 'desativar') === '1'
+  const back = `/gestao/patrocinadores/${pid}?tab=contatos`
+  const c = await ctx('patrocinadores', 'editar', back)
+  const { data: p, error } = await c.supabase.from('participations').update({ email_desativado: desativar }).eq('id', pid).select('event_id, company:companies(nome_fantasia)').single()
+  if (error) fail(back, /email_desativado/.test(error.message) ? 'Rode antes o script supabase/07_colunas_planilha_e_flag_email.sql no Supabase' : error)
+  await audit(me(c), desativar ? 'Desativou a comunicação por e-mail' : 'Ativou a comunicação por e-mail', (p as any).company.nome_fantasia, p!.event_id)
+  redirect(okUrl(back, desativar ? 'Comunicação por e-mail desativada' : 'Comunicação por e-mail ativada'))
+}
+
 export async function addContact(fd: FormData) {
   const pid = str(fd, 'pid')
   const back = `/gestao/patrocinadores/${pid}?tab=contatos`
   const c = await ctx('patrocinadores', 'editar', back)
   const email = str(fd, 'email').toLowerCase()
   if (!str(fd, 'nome') || !/^\S+@\S+\.\S+$/.test(email)) redirect(erroUrl(back, 'Informe nome e e-mail válidos'))
+  if (!telefoneValido(str(fd, 'telefone'))) redirect(erroUrl(back, 'Informe o telefone do contato com DDD (necessário para o WhatsApp)'))
   const { data: p } = await c.supabase.from('participations').select('*').eq('id', pid).single()
   let { data: contact } = await c.supabase.from('contacts').select('*').eq('email', email).maybeSingle()
   if (contact && contact.company_id !== p.company_id) redirect(erroUrl(back, 'Este e-mail já pertence a um contato de outra empresa'))
   if (!contact) {
-    const r = await c.supabase.from('contacts').insert({ company_id: p.company_id, nome: str(fd, 'nome'), email, cargo: str(fd, 'cargo') }).select().single()
+    const r = await c.supabase.from('contacts').insert({ company_id: p.company_id, nome: str(fd, 'nome'), email, cargo: str(fd, 'cargo'), telefone: str(fd, 'telefone') }).select().single()
     if (r.error) fail(back, r.error)
     contact = r.data
   }
@@ -305,6 +376,7 @@ export async function updateContact(fd: FormData) {
   const c = await ctx('patrocinadores', 'editar', back)
   const nome = str(fd, 'nome'), email = str(fd, 'email').toLowerCase(), cargo = str(fd, 'cargo')
   if (!nome || !/^\S+@\S+\.\S+$/.test(email)) redirect(erroUrl(back, 'Informe nome e e-mail válidos'))
+  if (!telefoneValido(str(fd, 'telefone'))) redirect(erroUrl(back, 'Informe o telefone do contato com DDD (necessário para o WhatsApp)'))
   const { data: k } = await c.supabase.from('contacts').select('*').eq('id', cid).single()
   if (!k) redirect(erroUrl(`/gestao/patrocinadores/${pid}?tab=contatos`, 'Contato não encontrado'))
   if (email !== k.email.toLowerCase()) {
@@ -315,7 +387,7 @@ export async function updateContact(fd: FormData) {
       if (error) fail(back, error)
     }
   }
-  const { error } = await c.supabase.from('contacts').update({ nome, email, cargo }).eq('id', cid)
+  const { error } = await c.supabase.from('contacts').update({ nome, email, cargo, telefone: str(fd, 'telefone') }).eq('id', cid)
   if (error) fail(back, error)
   const { data: p } = await c.supabase.from('participations').select('event_id').eq('id', pid).single()
   await audit(me(c), 'Editou contato', `${nome} (${email})`, p?.event_id ?? null)
@@ -335,6 +407,7 @@ export async function contactAction(fd: FormData) {
       msg = await linkContactAccess(c, cid, pid, k.email, k.nome, op === 'senha' ? 'senha' : 'convite', String(fd.get('senha') ?? ''))
     } else if (op === 'redefinir') {
       // Contato que já ativou a conta: envia só um link para definir nova senha, sem mexer no estado do convite
+      if (await emailBloqueado(pid)) redirect(erroUrl(back, 'A comunicação por e-mail deste patrocinador está desativada. Ative-a na aba Contatos para enviar o link.'))
       await ensureAuthUser(k.email, k.nome, 'convite')
       msg = 'Link para definir nova senha enviado'
     } else if (op === 'remover') {

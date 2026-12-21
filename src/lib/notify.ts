@@ -2,6 +2,12 @@ import 'server-only'
 import { sbAdmin } from './supabase/admin'
 import { sendEmail } from './email'
 
+/** true quando a Gestão desativou toda comunicação por e-mail deste patrocinador */
+export async function emailBloqueado(pid: string) {
+  const { data } = await sbAdmin().from('participations').select('email_desativado').eq('id', pid).maybeSingle()
+  return !!data?.email_desativado
+}
+
 /** E-mails dos contatos com acesso ativo a uma participação */
 export async function contatosDaParticipacao(pid: string) {
   const a = sbAdmin()
@@ -29,14 +35,16 @@ export async function gestaoDaEdicao(eventId: string, modulo: string) {
 
 export async function avisarPatrocinador(pid: string, assunto: string, linhas: string[], path: string) {
   try {
+    if (await emailBloqueado(pid)) return
     await sendEmail(await contatosDaParticipacao(pid), assunto, linhas, { label: 'Abrir o CAEX', path })
   } catch (e) {
     console.error(e)
   }
 }
 
-export async function avisarGestao(eventId: string, modulo: string, assunto: string, linhas: string[], path: string) {
+export async function avisarGestao(eventId: string, modulo: string, assunto: string, linhas: string[], path: string, pid?: string) {
   try {
+    if (pid && (await emailBloqueado(pid))) return
     await sendEmail(await gestaoDaEdicao(eventId, modulo), assunto, linhas, { label: 'Abrir o CAEX', path })
   } catch (e) {
     console.error(e)

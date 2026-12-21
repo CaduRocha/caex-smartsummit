@@ -56,7 +56,7 @@ export default async function Patrocinadores({ searchParams }: { searchParams: P
                   const pend = cs.filter((a) => ['pendente', 'enviado', 'senha_provisoria'].includes(a.convite)).length
                   return (
                     <tr key={p.id} className="cl">
-                      <td><Link href={`/gestao/patrocinadores/${p.id}`} style={{ color: 'var(--ink)' }}>{p.company.nome_fantasia}</Link><div className="sm soft">{p.company.cnpj}</div></td>
+                      <td><Link href={`/gestao/patrocinadores/${p.id}`} style={{ color: 'var(--ink)' }}>{p.company.nome_fantasia}</Link><div className="sm soft">{p.company.cnpj}{p.email_desativado ? <span style={{ color: 'var(--wa)' }}> · e-mail desativado</span> : null}</div></td>
                       <td>{p.quota.nome}</td>
                       <td>{p.valor ? brl(p.valor) : '—'}</td>
                       <td>{cs.length}{pend ? <span className="sm" style={{ color: 'var(--wa)' }}> · {pend} sem ativar</span> : null}</td>

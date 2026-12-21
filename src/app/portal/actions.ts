@@ -41,7 +41,7 @@ export async function sendMessagePatrocinador(fd: FormData) {
   })
   if (error) fail(back, error)
   const assunto = thread ? (await c.supabase.from('threads').select('assunto').eq('id', tid).single()).data?.assunto : str(fd, 'assunto')
-  await avisarGestao(c.event.id, 'comunicacao', `Mensagem de ${c.company.nome_fantasia}: ${assunto}`, [`${c.company.nome_fantasia} enviou uma mensagem sobre "${assunto}".`], '/gestao/comunicacao?t=' + tid)
+  await avisarGestao(c.event.id, 'comunicacao', `Mensagem de ${c.company.nome_fantasia}: ${assunto}`, [`${c.company.nome_fantasia} enviou uma mensagem sobre "${assunto}".`], '/gestao/comunicacao?t=' + tid, c.part.id)
   redirect(okUrl(`/portal/mensagens?t=${tid}`, 'Mensagem enviada à organização'))
 }
 

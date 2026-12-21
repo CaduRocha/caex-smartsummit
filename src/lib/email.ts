@@ -3,8 +3,15 @@ import { esc } from './format'
 
 /** Envia e-mail pelo Resend. Sem RESEND_API_KEY, só registra no terminal. */
 export async function sendEmail(to: string[], subject: string, paragraphs: string[], cta?: { label: string; path: string }) {
-  const list = [...new Set(to.filter(Boolean))]
+  let list = [...new Set(to.filter(Boolean))]
   if (!list.length) return
+  // Modo de teste: com EMAIL_REDIRECIONAR_PARA definido, nenhum e-mail sai para o destinatário real
+  const desvio = (process.env.EMAIL_REDIRECIONAR_PARA ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+  if (desvio.length) {
+    paragraphs = [...paragraphs, `[Modo de teste] Este e-mail iria para: ${list.join(', ')}.`]
+    subject = '[TESTE] ' + subject
+    list = desvio
+  }
   const site = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '')
   const F = "'Lexend Exa',Arial,Helvetica,sans-serif"
   const corpo = paragraphs.map((p) => `<p style="margin:0 0 16px 0;font-weight:300;font-size:15px;line-height:25px;color:#000049;">${esc(p)}</p>`).join('')
