@@ -501,11 +501,11 @@ create policy audit_sel on public.audit_log for select using (public.is_admin())
 -- ---------------------------------------------------------------------
 -- Arquivos (Supabase Storage): pasta privada "entregas"
 -- Caminho: <participation_id>/<item>/<arquivo>
--- Plano Free: 50 MB por arquivo. No Pro, aumente aqui e em Storage › Settings.
+-- Limite de 100 MiB por arquivo. O limite global também precisa ser configurado em Storage › Settings.
 -- ---------------------------------------------------------------------
 
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('entregas', 'entregas', false, 52428800)
+values ('entregas', 'entregas', false, 104857600)
 on conflict (id) do update set file_size_limit = excluded.file_size_limit;
 
 create policy entregas_insert on storage.objects for insert to authenticated

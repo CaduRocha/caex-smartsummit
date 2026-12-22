@@ -47,7 +47,7 @@ Preencha o `.env.local` com os dados de **Project Settings → API Keys** e **Da
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Chave *publishable* (ou *anon*) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Chave *secret* (ou *service_role*). **Fica só no servidor. Nunca publique nem cole em chat.** |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` |
-| `NEXT_PUBLIC_MAX_UPLOAD_MB` | `50`, que é o limite por arquivo do plano Free |
+| `NEXT_PUBLIC_MAX_UPLOAD_MB` | `100`, para permitir arquivos de arte (`art:`) de até 100 MiB (exige plano/configuração compatíveis no Supabase) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Opcional. Sem eles, os avisos aparecem só no terminal. |
 
 ## 4. Criar o primeiro gestor
@@ -109,7 +109,13 @@ Outros comandos:
 
 ## Limitações conhecidas
 
-- **Arquivos de até 50 MB no plano Free.** No plano pago, aumente o limite em **Storage → Settings** e em `NEXT_PUBLIC_MAX_UPLOAD_MB`. Também atualize `file_size_limit` do bucket `entregas`.
+- **Limite de upload.** Para permitir arquivos de arte (`art:`) de até 100 MiB, configure pelo menos esse limite em **Storage → Settings** no Supabase, defina `NEXT_PUBLIC_MAX_UPLOAD_MB=100` e atualize o bucket `entregas` para `104857600` bytes. O SQL `supabase/01_esquema.sql` configura esse valor para novas instalações; em projetos existentes, rode no SQL Editor:
+  ```sql
+  update storage.buckets
+  set file_size_limit = 104857600
+  where id = 'entregas';
+  ```
+  O plano do projeto também precisa aceitar esse tamanho. Outros tipos de entrega e o bucket/formulário `documentos` continuam limitados a 50 MiB no aplicativo.
 - **E-mails de convite e recuperação.** Saem pelo servidor de e-mail padrão do Supabase, que tem limite baixo de envios por hora. Antes de divulgar, configure um SMTP próprio em **Authentication → Emails → SMTP**.
 - **Avisos do sistema** (nova entrega, correção, mensagem, prazos). Precisam do `RESEND_API_KEY`.
 
