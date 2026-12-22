@@ -36,10 +36,9 @@ Tecnologia: Next.js 16, React 19, Tailwind 4 e Supabase (Auth, Postgres com RLS 
 
 ```bash
 npm install
-cp .env.example .env.local
 ```
 
-Preencha o `.env.local` com os dados de **Project Settings → API Keys** e **Data API**:
+Crie o arquivo `.env.local` na raiz do projeto com os dados de **Project Settings → API Keys** e **Data API**:
 
 | Variável | De onde vem |
 |---|---|
