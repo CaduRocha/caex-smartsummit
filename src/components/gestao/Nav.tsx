@@ -1,9 +1,15 @@
 'use client'
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Icon } from '../Icon'
 
 export type NavItem = { href: string; label: string; icon: string; badge?: number; group?: string }
+
+/** Gira enquanto a página clicada carrega: o clique responde na hora */
+function Pendente() {
+  const { pending } = useLinkStatus()
+  return pending ? <span className="nvp" aria-hidden="true" /> : null
+}
 
 export function GestaoNav({ items }: { items: NavItem[] }) {
   const path = usePathname()
@@ -23,6 +29,7 @@ export function GestaoNav({ items }: { items: NavItem[] }) {
                   <Icon n={i.icon} />
                   <span className="lbl-n">{i.label}</span>
                   {!!i.badge && <span className="bdg lbl-n">{i.badge}</span>}
+                  <Pendente />
                 </Link>
               )
             })}
@@ -44,6 +51,7 @@ export function PortalNav({ items }: { items: NavItem[] }) {
             <Icon n={i.icon} />
             <span>{i.label}</span>
             {!!i.badge && <span className="bdg">{i.badge}</span>}
+            <Pendente />
           </Link>
         ),
       )}

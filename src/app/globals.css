@@ -100,3 +100,10 @@ textarea.in-t { height: auto; padding: 10px 12px; min-height: 110px; resize: ver
 @media (max-width: 900px) { .auth-l { min-height: auto; padding: 28px 24px } .auth-l .hide-m { display: none } }
 .scrim-btn { display: none }
 @media (max-width: 900px) { .shell.mob .scrim-btn, .pwrap.mob .scrim-btn { display: block; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 50; border: 0; padding: 0 } }
+
+/* Esqueletos de carregamento e indicador de navegação */
+@keyframes sk { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+.sk { background: linear-gradient(90deg, var(--line2) 25%, var(--line) 50%, var(--line2) 75%); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 8px }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none } }
+@keyframes nvspin { to { transform: rotate(360deg) } }
+.nvp { width: 14px; height: 14px; margin-left: auto; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: nvspin .7s linear infinite; flex: none; opacity: .8 }
