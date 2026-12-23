@@ -5,6 +5,7 @@ import { ini } from '@/lib/format'
 import { Icon, Logo } from '@/components/Icon'
 import { Flash, NavToggle, CloseOnNav } from '@/components/client'
 import { PortalNav, type NavItem } from '@/components/gestao/Nav'
+import { BottomNav, type BottomItem } from '@/components/BottomNav'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,12 @@ export default async function PortalLayout({ children }: { children: React.React
     { href: '/portal/ajuda', label: 'Central de ajuda', icon: 'help' },
     { href: '/portal/acesso', label: 'Meu acesso', icon: 'lock' },
   ]
+  const abas: BottomItem[] = [
+    { href: '/portal', label: 'Início', icon: 'home' },
+    { href: '/portal/identidade', label: 'Entregas', icon: 'chk', match: ['/portal/identidade', '/portal/materiais'] },
+    { href: '/portal/documentos', label: 'Documentos', icon: 'file' },
+    { href: '/portal/mensagens', label: 'Mensagens', icon: 'mail', badge: c.unread },
+  ]
   return (
     <div className="env-p pwrap" id="pwrap" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <CloseOnNav target="#pwrap" />
@@ -34,7 +41,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <a className="btn sm" style={{ background: '#40C1AC', borderColor: '#40C1AC', color: '#000049' }} href="/portal/sair-visualizacao"><Icon n="lt" s={16} />Voltar para a Gestão</a>
         </div>
       )}
-      <header className="ptop" style={c.preview ? { position: 'relative' } : undefined}>
+      <header className="ptop ptopm" style={c.preview ? { position: 'relative' } : undefined}>
         <NavToggle target="#pwrap" mode="mob" label="Abrir menu" className="btn ic burger"><Icon n="menu" /></NavToggle>
         <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
           <Logo c1="#40C1AC" c2="#FFFFFF" k="#4E008E" s={30} />
@@ -49,7 +56,7 @@ export default async function PortalLayout({ children }: { children: React.React
           {c.multi && <a href="/escolher" style={{ color: '#fff', fontSize: 13, textDecoration: 'underline' }}>Trocar</a>}
         </div>
         <div className="row sp" style={{ gap: 10, flexWrap: 'nowrap' }}>
-          <a className="btn ic" style={{ position: 'relative', background: 'transparent', color: '#fff', borderColor: 'rgba(255,255,255,.2)' }} href="/portal/mensagens" aria-label="Mensagens da organização">
+          <a className="btn ic hide-m" style={{ position: 'relative', background: 'transparent', color: '#fff', borderColor: 'rgba(255,255,255,.2)' }} href="/portal/mensagens" aria-label="Mensagens da organização">
             <Icon n="bell" />{!!c.unread && <span className="bdg pin">{c.unread}</span>}
           </a>
           <span style={{ width: 34, height: 34, borderRadius: '50%', background: '#40C1AC', color: '#000049', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{ini(nome)}</span>
@@ -65,6 +72,7 @@ export default async function PortalLayout({ children }: { children: React.React
           {children}
         </main>
       </div>
+      <BottomNav target="#pwrap" items={abas} />
       <Suspense><Flash /></Suspense>
     </div>
   )

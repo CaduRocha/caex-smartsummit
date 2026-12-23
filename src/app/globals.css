@@ -107,3 +107,36 @@ textarea.in-t { height: auto; padding: 10px 12px; min-height: 110px; resize: ver
 @media (prefers-reduced-motion: reduce) { .sk { animation: none } }
 @keyframes nvspin { to { transform: rotate(360deg) } }
 .nvp { width: 14px; height: 14px; margin-left: auto; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: nvspin .7s linear infinite; flex: none; opacity: .8 }
+
+/* ===== Experiência de aplicativo (celular) ===== */
+html { -webkit-text-size-adjust: 100% }
+body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none }
+a, button, select, summary, label.opt { touch-action: manipulation }
+.shell { min-height: 100vh; min-height: 100dvh }
+.side { height: 100vh; height: 100dvh }
+.bnav { display: none }
+.bn-spin { position: absolute; top: 2px; right: 6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: nvspin .7s linear infinite }
+@media (max-width: 900px) {
+  .bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #fff; border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 18px rgba(15,23,42,.06) }
+  .bn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; padding: 2px; background: none; border: 0; border-radius: 12px; color: var(--soft); font: inherit; font-size: 11px; font-weight: 500; text-decoration: none !important; cursor: pointer }
+  .bn:active { transform: scale(.95) }
+  .bn[aria-current=page] { color: var(--acci); font-weight: 600 }
+  .bn-ic { position: relative; width: 54px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 999px; transition: background .15s }
+  .bn[aria-current=page] .bn-ic { background: var(--tint) }
+  .bn-lb { line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .bnav .bdg.pin { top: -4px; right: 2px }
+  .page { padding-bottom: calc(92px + env(safe-area-inset-bottom)) }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)) }
+  /* "Mais" na barra de baixo substitui o hambúrguer */
+  .gtop .burger, .ptopm .burger { display: none !important }
+  .top { padding-top: calc(10px + env(safe-area-inset-top)) }
+  .ptopm { flex-wrap: nowrap; gap: 10px; padding-top: env(safe-area-inset-top) }
+  /* Toque confortável e sem zoom automático do iPhone */
+  .in-t, select.in-t, textarea.in-t { font-size: 16px; height: 48px } textarea.in-t { height: auto }
+  .btn { height: 44px } .btn.sm { height: 40px } .btn.ic { width: 44px }
+  .nv { padding: 12px 12px }
+  .tabs a { padding: 12px 14px }
+  .ph h1 { font-size: 23px }
+  .card.pad, .pad { padding: 16px }
+  .t th:first-child, .t td:first-child { padding-left: 14px } .t th:last-child, .t td:last-child { padding-right: 14px }
+}
